@@ -1,0 +1,35 @@
+% ---------------------------------------------------------------------------
+% RESUMO
+% ---------------------------------------------------------------------------
+\begin{resumo}
+A demanda por conteúdo audiovisual multilíngue cresce exponencialmente, mas os
+sistemas tradicionais de dublagem automática, baseados em arquiteturas em
+cascata, falham em preservar a sincronia labial (isocronia) e a naturalidade
+prosódica. Esta dissertação investiga a adaptação de uma arquitetura End-to-End
+de Tradução Fala-para-Fala Audiovisual (AV-S2ST) para a língua portuguesa, em um
+cenário de escassez de dados pareados (\textit{low-resource}). Diante da
+inexistência de um corpus audiovisual paralelo nativo, desenvolveu-se um
+pipeline de engenharia de dados capaz de coletar e normalizar vídeos não
+rotulados (\textit{in the wild}) e de gerar um corpus pseudo-paralelo por
+auto-destilação, isto é, empregando as próprias saídas do modelo pré-treinado
+como alvos de treinamento. Sobre esse corpus aplicou-se ajuste fino
+(\textit{fine-tuning}) fracamente supervisionado ao tradutor de unidades
+discretas do pipeline, partindo de representações autossupervisionadas
+pré-treinadas (AV-HuBERT). A avaliação triangula métricas objetivas de tradução
+(ASR-BLEU e WER, calculadas sobre uma pseudo-referência) e de sincronia labial
+(LSE-D e LSE-C, via SyncNet) com um teste subjetivo de percepção humana (MOS).
+Os resultados indicam que o ajuste fino, embora reduza a perda de validação, não
+altera a qualidade da tradução: as duas condições produzem transcrições
+idênticas nos quatro vídeos avaliados, e em metade deles o áudio gerado é
+idêntico bit a bit. A diferença observada em sincronia labial mostra-se menor
+que o piso de ruído do próprio renderizador. Conclui-se que, nas condições
+avaliadas, a auto-destilação sobre um corpus de pequena escala não constitui via
+eficaz de adaptação para o par português--inglês: o desfecho é atribuível ao
+volume reduzido de atualizações de gradiente e ao teto imposto pela geração
+circular dos alvos, e não a uma incompatibilidade entre a arquitetura e a língua
+alvo. A hipótese de partida, portanto, não é refutada, mas permanece por testar,
+com as condições necessárias a esse teste identificadas e quantificadas.
+
+\textbf{Palavras-chave}: Dublagem Automática; Isocronia; AV-S2ST; Fusão
+Multimodal; Transferência de Aprendizado; Auto-destilação.
+\end{resumo}

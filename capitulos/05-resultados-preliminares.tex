@@ -1,0 +1,107 @@
+\chapter{Resultados Preliminares e Otimização do Modelo}
+\label{cap:resultados}
+
+A validação experimental desta pesquisa foi conduzida sob uma abordagem
+iterativa e incremental. Diferente de avaliações estáticas, este capítulo
+documenta a evolução da estabilidade do modelo, partindo dos experimentos
+iniciais na modalidade audiovisual até a definição dos hiperparâmetros ótimos
+para a generalização.
+
+O objetivo desta etapa não foi apenas maximizar métricas finais, mas
+diagnosticar a dinâmica de aprendizado da arquitetura híbrida proposta
+(Figura~\ref{fig:arquitetura-avs2st}). A análise a seguir detalha a
+identificação de regimes de sobreajuste (\textit{overfitting}), a auditoria do
+pipeline de dados e as estratégias de regularização implementadas para garantir
+a viabilidade da adaptação em baixos recursos.
+
+\section{Dinâmica de Convergência}
+\label{sec:convergencia}
+
+A análise forense dos \textit{logs} de treinamento da primeira iteração revelou
+uma divergência crítica nas curvas de aprendizado. Enquanto a Perda de
+Treinamento ($\mathcal{L}_{\text{train}}$) convergiu para valores próximos a
+$0{,}75$, a Perda de Validação ($\mathcal{L}_{\text{val}}$) estagnou em
+aproximadamente $1281{,}17$, evidenciando uma lacuna de generalização
+(\textit{overfitting}).\footnote{Os valores de $\mathcal{L}_{\text{train}}$ e
+$\mathcal{L}_{\text{val}}$ são reportados sob a mesma normalização (média por
+\textit{batch}); a magnitude de $\mathcal{L}_{\text{val}}$ reflete o regime de
+\textit{overfitting} diagnosticado nesta iteração, posteriormente mitigado
+conforme a Seção~\ref{sec:regularizacao}.}
+
+Este comportamento caracteriza um cenário clássico onde o modelo, devido à sua
+alta capacidade paramétrica (milhões de parâmetros no Conformer), memorizou o
+ruído estatístico dos dados de treino em vez de aprender as estruturas latentes
+da fala e do movimento labial. Tal fenômeno é particularmente crítico em regimes
+de baixos recursos, pois compromete a capacidade do modelo de operar com
+falantes ou condições acústicas não vistas.
+
+\section{Estratégias de Regularização e Mitigação}
+\label{sec:regularizacao}
+
+Para forçar o aprendizado de representações robustas, implementou-se um
+protocolo de regularização em três frentes, fundamentado nas melhores práticas
+de treinamento de \textit{Transformers} \cite{vaswani2017attention}:
+
+\begin{enumerate}
+    \item \textbf{Regularização Estocástica (\textit{Dropout})}: O mecanismo de
+    \textit{Dropout} foi refatorado para ser dinâmico. Elevou-se a taxa de
+    desligamento de neurônios para $P = 0{,}3$ nas camadas densas e $P = 0{,}1$
+    nos mecanismos de atenção. Segundo \textcite{srivastava2014dropout}, isso
+    impede a co-adaptação complexa das unidades neurais, forçando a rede a
+    desenvolver caminhos de inferência redundantes e robustos.
+
+    \item \textbf{Penalidade L2 via AdamW (\textit{Decoupled Weight Decay})}:
+    Ativou-se o decaimento de pesos com fator $\lambda = 0{,}01$. Para tal,
+    substituiu-se o otimizador Adam padrão pelo AdamW
+    \cite{loshchilov2019adamw}. Esta escolha justifica-se pois, em métodos
+    adaptativos clássicos, a regularização L2 é equivocadamente escalada pelos
+    momentos de segunda ordem do gradiente. O AdamW corrige essa distorção ao
+    desacoplar a penalidade, aplicando o decaimento diretamente nos parâmetros
+    do modelo. Isso assegura uma regularização mais eficaz, suavizando a
+    superfície de erro e prevenindo a convergência prematura em mínimos locais
+    instáveis.
+
+    \item \textbf{Aumento de Dados via Mascaramento}: Intensificou-se a
+    agressividade do SpecAugment nos transformadores de entrada. Ao aumentar a
+    largura e a frequência das máscaras temporais, o modelo é obrigado a inferir
+    o contexto audiovisual faltante, simulando a escassez de informações típica
+    de vídeos não rotulados (''\textit{in the wild}'').
+\end{enumerate}
+
+\section{Auditoria e Correção do Pipeline Multimodal}
+\label{sec:auditoria}
+
+Paralelamente à otimização dos hiperparâmetros, uma auditoria de código
+identificou uma falha silenciosa na classe \texttt{AVDataset}. A implementação
+original apresentava uma condição de corrida que, em 15\% dos casos, retornava
+tensores nulos para a modalidade visual, forçando o modelo a realizar um
+\textit{fallback} implícito para treinamento unimodal (apenas áudio).
+
+A correção deste defeito de \textit{software} foi crítica. A nova implementação
+assegura o carregamento atômico e sincronizado dos pares áudio-vídeo. Isso
+garante que os resultados da próxima fase experimental reflitam, de fato, a
+contribuição da fusão multimodal (\textit{Early Fusion}) para a isocronia,
+validando a hipótese central da tese.
+
+\section{Projeção de Desempenho e Próximos Passos}
+\label{sec:projecao}
+
+Com o ambiente de treinamento fortificado contra o \textit{overfitting} e o
+pipeline de dados corrigido, projeta-se para a fase final (\textit{Hero Run})
+uma convergência em que a $\mathcal{L}_{\text{val}}$ acompanhe a tendência de
+queda da $\mathcal{L}_{\text{train}}$. Espera-se um aumento marginal no tempo de
+convergência --- custo natural da regularização --- compensado por um ganho de
+generalização. O protocolo da fase final compreende:
+
+\begin{enumerate}
+    \item \textbf{Retreinamento}: Execução do pipeline completo com as novas
+    configurações de regularização. Projeta-se um aumento marginal na perda de
+    treino (devido à dificuldade imposta pelo \textit{masking}), acompanhado de
+    uma redução drástica na perda de validação, indicando convergência real.
+
+    \item \textbf{Métricas \textit{Offline}}: Após a estabilização,
+    utilizar-se-á o \textit{script} de inferência para gerar traduções no
+    conjunto de teste isolado, calculando externamente as métricas WER (para
+    qualidade semântica) e LSE-D (para isocronia) para o relatório final de
+    defesa.
+\end{enumerate}

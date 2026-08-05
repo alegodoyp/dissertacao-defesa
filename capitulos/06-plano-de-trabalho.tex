@@ -1,0 +1,184 @@
+\chapter{Plano de Trabalho}
+\label{cap:plano}
+
+Com a arquitetura validada e as correções críticas de regularização
+implementadas no pipeline de treinamento, o cronograma para a conclusão desta
+dissertação estrutura-se em três eixos: a consolidação dos experimentos
+quantitativos (re-treinamento definitivo), a condução da avaliação perceptiva
+(subjetiva), e a síntese teórica dos resultados.
+
+\section{Cronograma de Execução}
+\label{sec:cronograma}
+
+As atividades restantes foram calibradas para concluir-se dentro dos prazos
+institucionais, considerando os limites de trancamento (02/07/2026) e de
+prorrogação final (02/11/2026). O Quadro~\ref{quad:cronograma} sintetiza a
+distribuição prevista. Reconhece-se que o cronograma é sensível à
+disponibilidade de recursos de GPU para o re-treinamento e ao tempo de captação
+de respostas no estudo subjetivo --- riscos discutidos no capítulo de Ameaças à
+Validade.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:cronograma}Cronograma previsto para a conclusão da
+    dissertação (2026).}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}l*{7}{c}@{}}
+        \toprule
+        \textbf{Atividade} & \textbf{Mai} & \textbf{Jun} & \textbf{Jul} &
+        \textbf{Ago} & \textbf{Set} & \textbf{Out} & \textbf{Nov} \\
+        \midrule
+        Migração ao template IPT / formatação   & $\bullet$ & $\bullet$ & & & & & \\
+        Re-treinamento definitivo (Hero Run)    & & $\bullet$ & $\bullet$ & & & & \\
+        Inferência e métricas objetivas         & & & $\bullet$ & $\bullet$ & & & \\
+        Preparação e aplicação do survey MOS    & & & & $\bullet$ & $\bullet$ & & \\
+        Análise estatística dos resultados      & & & & & $\bullet$ & & \\
+        Escrita (validação e discussão)         & & & & & $\bullet$ & $\bullet$ & \\
+        Revisão final e depósito                & & & & & & $\bullet$ & $\bullet$ \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\section{Execução Experimental Definitiva}
+\label{sec:execucao-definitiva}
+
+A etapa prioritária consiste na execução do treinamento final do modelo,
+incorporando as estratégias de mitigação de \textit{overfitting} detalhadas no
+capítulo anterior. Este processo, denominado tecnicamente de \textit{Hero Run},
+seguirá o seguinte protocolo:
+
+\begin{enumerate}
+    \item \textbf{Treinamento de Convergência}: Execução do pipeline
+    \texttt{run\_train.py} na modalidade audiovisual completa, utilizando o
+    \textit{dataset} expandido e as taxas de \textit{dropout} ajustadas. O
+    critério de parada será regido por \textit{Early Stopping} baseado na
+    estagnação da perda de validação com paciência de 10 épocas (definidas pela
+    disponibilidade de recursos), assegurando o ponto ótimo de generalização.
+
+    \item \textbf{Avaliação em Condições Adversas}: Estratificação do conjunto
+    de teste para mensurar o desempenho especificamente sob ruído acústico
+    elevado, oclusões faciais parciais e variações de iluminação, isolando o
+    ganho de robustez atribuível à modalidade visual.
+
+    \item \textbf{Estudo de Isocronia e Inferência}: Para isolar a contribuição
+    da multimodalidade, serão geradas inferências no conjunto de teste isolado
+    de vídeos não rotulados (''\textit{in the wild}'') para dois cenários
+    distintos:
+    \begin{alineas}
+        \item \textbf{Proposto (AV-S2ST)}: O modelo completo com fusão
+        multimodal e restrição isócrona.
+        \item \textbf{\textit{Ground Truth}}: O vídeo original, estabelecendo o
+        teto de performance (referência humana).
+    \end{alineas}
+\end{enumerate}
+
+\section{Protocolo de Validação Qualitativa (MOS)}
+\label{sec:mos}
+
+Reconhecendo que métricas automáticas não capturam integralmente a experiência
+do usuário, será conduzido um estudo de percepção subjetiva estruturado. O
+levantamento de dados utilizará formulários eletrônicos para coletar avaliações
+de falantes nativos de português.
+
+O desenho experimental seguirá a metodologia \textit{Mean Opinion Score} (MOS)
+padronizada:
+
+\begin{alineas}
+    \item \textbf{Amostragem}: Seleção aleatória de 3 segmentos de vídeo do
+    conjunto de teste, garantindo variedade de falantes e condições de ruído. O
+    quantitativo reduzido é uma decisão deliberada de desenho experimental:
+    avaliações subjetivas longas induzem fadiga e queda de atenção dos
+    participantes, comprometendo a confiabilidade das notas atribuídas. Um
+    conjunto enxuto, apresentado em três versões (\textit{Ground Truth}, modelo
+    Proposto e \textit{Baseline}), preserva o engajamento e a qualidade das
+    respostas ao longo de toda a sessão: o vídeo original (\textit{Ground
+    Truth}), a saída do modelo Proposto (AV-S2ST) e a saída do modelo
+    \textit{Baseline} (apenas áudio).
+
+    \item \textbf{Critérios de Avaliação}:
+    \begin{enumerate}
+        \item \textbf{Naturalidade Prosódica}: Avaliação da fluidez e entonação
+        (Escala Likert 1-5).
+        \item \textbf{Sincronia Labial (Isocronia)}: Avaliação específica do
+        alinhamento temporal entre o gesto articulatório e a emissão sonora
+        (Escala Likert 1-5).
+    \end{enumerate}
+
+    \item \textbf{Análise Estatística}: Os resultados não serão apenas
+    apresentados como médias simples, mas submetidos a testes de significância
+    estatística (como o Teste T de Student ou Wilcoxon) para verificar se a
+    superioridade do modelo Proposto sobre o \textit{Baseline} é estatisticamente
+    relevante ($p < 0{,}05$).
+\end{alineas}
+
+\section{Análise Crítica e Discussão}
+\label{sec:analise-critica}
+
+A fase final de escrita irá se dedicar à triangulação dos dados quantitativos e
+qualitativos. A discussão será orientada pelos seguintes tópicos:
+
+\begin{enumerate}
+    \item \textbf{Contribuição da Modalidade Visual}: Análise de quanto a fusão
+    precoce reduz o erro de isocronia (LSE-D) frente aos \textit{baselines}
+    acústicos, correlacionando os ganhos quantitativos com a percepção subjetiva
+    (MOS).
+
+    \item \textbf{Robustez em Condições Extremas}: Discussão do comportamento do
+    modelo sob ruído acústico, oclusões faciais parciais e variações de
+    iluminação, evidenciando o papel desambiguador da leitura labial.
+
+    \item \textbf{Limites do Corpus Pseudo-Paralelo}: Análise crítica do impacto
+    da qualidade imperfeita dos dados de dublagem gerados automaticamente sobre
+    o desempenho final.
+
+    \item \textbf{Implicações Éticas e Legais}: Discussão sobre o uso dual da
+    tecnologia (\textit{deepfakes}), a necessidade de marcas d'água digitais em
+    conteúdos sintéticos e o tratamento de dados pessoais conforme a LGPD (ver
+    Seção~\ref{subsec:lgpd}).
+\end{enumerate}
+
+Por fim, registra-se uma limitação das métricas adotadas. LSE-D, LSE-C e
+ASR-BLEU capturam o alinhamento temporal e a fidelidade semântica, mas não
+avaliam a congruência emocional entre a fala original e a traduzida: se o áudio
+de origem expressa irritação ou entusiasmo, espera-se que a dublagem preserve
+essa mesma carga afetiva. A inexistência de uma métrica consolidada para essa
+dimensão constitui uma lacuna aberta, apontada como direção promissora de
+trabalhos futuros --- possivelmente por meio de modelos de reconhecimento de
+emoção aplicados em paralelo às faixas de áudio de origem e de destino.
+
+\section{Estruturação da Dissertação para Defesa}
+\label{sec:estruturacao-defesa}
+
+Para a defesa final, o documento será reorganizado para narrar a jornada
+científica completa, segregando a validação em capítulos específicos. A
+estrutura planejada para a versão final contempla:
+
+\begin{description}
+    \item[Validação Quantitativa:] Focará na execução do experimento
+    computacional. Descreverá o passo a passo da convergência, documentando as
+    curvas de aprendizado e apresentando as métricas objetivas (LSE-D, LSE-C e
+    WER) em tabelas comparativas definitivas.
+
+    \item[Validação Qualitativa:] Detalhará a metodologia do experimento
+    subjetivo. Incluirá a descrição demográfica dos participantes, a estrutura
+    do formulário aplicado e a análise estatística dos dados perceptivos,
+    fundamentando a aceitação humana do modelo.
+
+    \item[Discussão e Análise:] Dedicado à interpretação integrada. Este
+    capítulo correlacionará as métricas quantitativas com as tendências visuais
+    observadas, discutindo o impacto da arquitetura Conformer na resolução do
+    problema da isocronia.
+
+    \item[Ameaças à Validade:] Um capítulo dedicado à transparência científica.
+    Serão discutidas as limitações de validade interna (ex.: viés do
+    \textit{dataset}) e externa (ex.: generalização para outros idiomas), além
+    das restrições de infraestrutura (capacidade de GPU) e desafios de
+    manutenção do \textit{scraper}. Também serão tratadas as implicações de
+    privacidade decorrentes do uso de dados audiovisuais coletados na web e as
+    medidas de conformidade com a LGPD descritas na Seção~\ref{subsec:lgpd}.
+
+    \item[Conclusão:] Retomada dos objetivos iniciais, resumo consolidado das
+    contribuições (o pipeline, o \textit{dataset}, o modelo) e proposição de
+    trabalhos futuros, encerrando o ciclo de investigação.
+\end{description}

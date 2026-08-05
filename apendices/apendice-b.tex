@@ -1,0 +1,99 @@
+\chapter{Detalhamento do Processo de Seleção de Estudos}
+\label{ape:selecao-estudos}
+
+Este apêndice detalha o funil de triagem da Revisão Sistemática da Literatura
+(Figura~\ref{fig:selecao-artigos}), assegurando a auditabilidade e a
+replicabilidade da revisão. Apresentam-se, em sequência, as etapas de filtragem
+com as respectivas contagens, os critérios aplicados em cada uma e a matriz de
+atendimento aos critérios de inclusão pelos estudos selecionados.
+
+\section*{Etapas de Filtragem}
+\addcontentsline{toc}{section}{Etapas de Filtragem}
+
+A triagem partiu de 180 publicações recuperadas nas quatro bases consultadas
+--- ACM Digital Library, Elsevier ScienceDirect, IEEE Xplore e ArXiv --- e
+percorreu quatro etapas sucessivas, cada uma com critério de corte próprio,
+até os nove estudos primários que compõem o núcleo analítico da revisão. O
+Quadro~\ref{quad:funil} sintetiza o processo.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:funil}Funil de triagem da revisão sistemática:
+    contagem de estudos remanescentes e excluídos em cada etapa.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{5.4cm}ccp{4.6cm}@{}}
+        \toprule
+        \textbf{Etapa} & \textbf{Remanescentes} & \textbf{Excluídos} &
+        \textbf{Critério de corte} \\
+        \midrule
+        Recuperação nas bases & 180 & --- &
+        Aplicação da \textit{string} de busca, com recorte temporal de 2019 a
+        2025 \\
+        \addlinespace
+        Triagem por título e resumo & 80 & 100 &
+        Aderência temática ao escopo de AV-S2ST; exclusão de trabalhos
+        manifestamente fora do domínio \\
+        \addlinespace
+        Revisão de resumo e conclusão & 40 & 40 &
+        Verificação de que o trabalho de fato endereça os critérios de inclusão
+        IC1--IC4, e não apenas os menciona \\
+        \addlinespace
+        Avaliação de texto completo & 20 & 20 &
+        Aplicação dos critérios de exclusão EC1--EC3: subtarefas isoladas,
+        operação unimodal e ausência de validação quantitativa \\
+        \addlinespace
+        Seleção por relevância e rigor metodológico & \textbf{9} & 11 &
+        Priorização por contribuição arquitetural, solidez experimental e
+        proximidade com o objeto desta pesquisa \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+Duas observações sobre o procedimento. A primeira é que a triagem inicial foi
+conduzida de forma \textbf{deliberadamente inclusiva}, como mitigação parcial da
+ameaça de validade de construto discutida na Seção~\ref{sec:lacunas}: como a
+\textit{string} de busca exigia a presença de descritores de métricas de
+avaliação, optou-se por não descartar, nas primeiras etapas, trabalhos cujo
+resumo fosse ambíguo quanto ao escopo. A segunda é que a última etapa envolve
+julgamento qualitativo --- relevância e rigor metodológico não são critérios
+binários --- e foi realizada por um único revisor, o que constitui limitação
+reconhecida: revisões sistemáticas conduzidas por dois ou mais revisores
+independentes, com medida de concordância, oferecem maior proteção contra viés
+de seleção \cite{kitchenham2007guidelines}.
+
+\section*{Matriz de Critérios de Inclusão}
+\addcontentsline{toc}{section}{Matriz de Critérios de Inclusão}
+
+O Quadro~\ref{quad:criterios-inclusao} apresenta os nove estudos primários e os
+critérios de inclusão por eles atendidos, conforme definidos na
+Seção~\ref{subsubsec:inclusao}.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:criterios-inclusao}Estudos primários selecionados e
+    critérios de inclusão atendidos.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{7cm}cccc@{}}
+        \toprule
+        \textbf{Estudo} & \textbf{IC1} & \textbf{IC2} & \textbf{IC3} & \textbf{IC4} \\
+        \midrule
+        Choi et al.\ (2024) --- AV2AV            & \checkmark & \checkmark & \checkmark &            \\
+        Huang et al.\ (2023) --- AV-TranSpeech   & \checkmark & \checkmark & \checkmark &            \\
+        Cheng et al.\ (2024) --- TransFace       & \checkmark & \checkmark &            & \checkmark \\
+        Goncalves et al.\ (2025) --- Lip-Sync Loss & \checkmark & \checkmark &          & \checkmark \\
+        Han et al.\ (2024) --- XLAVS-R           & \checkmark & \checkmark & \checkmark &            \\
+        Cheng et al.\ (2023) --- MixSpeech       & \checkmark & \checkmark & \checkmark &            \\
+        Dong et al.\ (2022) --- Pseudo-Labeling  & \checkmark &            & \checkmark &            \\
+        Di Gangi et al.\ (2019)                  & \checkmark &            & \checkmark &            \\
+        Inaguma et al.\ (2019)                   & \checkmark &            & \checkmark &            \\
+        \bottomrule
+    \end{tabular}
+    \fonte{Elaborado pelo autor. \checkmark\ indica atendimento ao critério.}
+\end{quadro}
+
+Nenhum dos nove estudos atende simultaneamente aos quatro critérios, o que é
+por si só um achado: os trabalhos que propõem métricas dedicadas de sincronia
+(IC4) tendem a não abordar transferência translinguística (IC3), e vice-versa.
+Essa complementaridade --- e não a sobreposição --- é o que sustenta a
+identificação da lacuna descrita na Seção~\ref{sec:lacunas}.

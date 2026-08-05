@@ -1,0 +1,930 @@
+\chapter{Pipeline Experimental e Arquitetura do Sistema}
+\label{cap:pipeline}
+
+A validação empírica das hipóteses levantadas no
+Capítulo~\ref{cap:fundamentacao} exige a construção de um aparato experimental
+rigoroso. Para conferir o rigor científico necessário à criação de uma solução
+tecnológica para a dublagem automática em português, este trabalho adota o
+paradigma da \textit{Design Science Research} (DSR) como método de pesquisa
+fundamental. Este capítulo descreve a operacionalização da pesquisa, detalhando
+a arquitetura de sistemas desenvolvida para viabilizar o treinamento de modelos
+de isocronia em cenários de escassez de dados.
+
+\section{Enquadramento Metodológico: Design Science Research (DSR)}
+\label{sec:dsr}
+
+O objetivo da DSR é a produção de conhecimento científico por meio do projeto e
+da construção de artefatos que resolvam problemas práticos e relevantes. No
+contexto desta dissertação, o artefato central é o pipeline de melhoria de
+modelos audiovisuais de tradução fala-para-fala (AV-S2ST), projetado
+especificamente para superar a escassez de dados pareados na língua portuguesa
+por meio de técnicas de transferência de aprendizado (\textit{transfer
+learning}) e restrições de isocronia.
+
+A condução desta pesquisa seguiu as seis etapas do ciclo de vida da DSR,
+adaptada às necessidades do processamento de sinais e inteligência artificial:
+
+\begin{enumerate}
+    \item \textbf{Identificação do Problema e Motivação}: Esta etapa foi
+    consolidada no Capítulo~\ref{cap:introducao} e aprofundada na Revisão
+    Sistemática da Literatura (Capítulo~\ref{cap:revisao}), onde identificou-se
+    que modelos de estado da arte falham em cenários de pouco recurso
+    (\textit{low-resource}) e em ambientes ruidosos devido à ''cegueira modal''
+    de sistemas em cascata.
+
+    \item \textbf{Definição dos Objetivos da Solução}: Estabeleceu-se o objetivo
+    de aprimorar um modelo neural híbrido capaz de garantir isocronia visual sem
+    a dependência de grandes \textit{corpora} de dublagem profissional em
+    português.
+
+    \item \textbf{Design e Desenvolvimento}: Representa a concepção técnica da
+    arquitetura baseada em Conformers e na fusão multimodal precoce
+    (\textit{Early Fusion}), integrando o modelo autossupervisionado AV-HuBERT
+    como núcleo da representação latente.
+
+    \item \textbf{Demonstração}: Consiste na implementação do pipeline de
+    engenharia de dados para a coleta e normalização de vídeos não rotulados,
+    provando a viabilidade técnica da ingestão e processamento em escala.
+
+    \item \textbf{Avaliação}: Fase dedicada à mensuração da eficácia do artefato
+    através de métricas objetivas de isocronia (LSE-D e LSE-C) e testes
+    subjetivos de percepção humana (MOS).
+
+    \item \textbf{Comunicação}: A formalização do conhecimento gerado,
+    materializada nesta dissertação e no artigo científico resultante da revisão
+    da literatura.
+\end{enumerate}
+
+\section{Visão Geral da Arquitetura do Sistema}
+\label{sec:visao-geral}
+
+É importante distinguir, na descrição que se segue, dois tipos de referência. As
+decisões arquiteturais do modelo derivam diretamente dos estudos primários da
+Revisão Sistemática (Capítulo~\ref{cap:revisao}), cuja influência sobre cada
+etapa do pipeline foi sistematizada no Quadro~\ref{quad:estudos-primarios}. Já
+as referências de natureza instrumental --- ferramentas, \textit{datasets} de
+pré-treino e técnicas auxiliares, como MediaPipe, FFmpeg, \textit{yt-dlp} e
+SyncNet --- não compõem o escopo da RSL, mas são citadas como suporte
+metodológico à implementação e à avaliação. Sempre que uma escolha de engenharia se apoiar em um estudo
+primário da revisão, a correspondência é explicitada no texto.
+
+A implementação proposta não se baseia em uma simples modelagem neural; ela é
+construída em um pipeline de engenharia de dados de ponta a ponta. O desenho do
+sistema foi fundamentado na adaptação de protocolos consolidados na literatura,
+como as rotinas de pré-processamento do \textit{dataset} LRS3-TED
+\cite{afouras2018lrs3} e a arquitetura de treinamento do AV-HuBERT
+\cite{shi2022avhubert}. No entanto, esses protocolos foram significativamente
+estendidos neste trabalho para suportar a complexidade de dados de vídeos não
+rotulados (\textit{in the wild}), que são caracterizados por variações extremas
+de iluminação, pose e acústica, conforme os desafios elencados por
+\textcite{chung2018voxceleb2} no projeto VoxCeleb. A arquitetura desenvolvida é
+executada em três macroetapas interdependentes, que serão detalhadas nas seções
+subsequentes.
+
+A seguir, a arquitetura é discutida em três etapas interdependentes:
+
+\begin{enumerate}
+    \item \textbf{Ingestão}: Mecanismos de coleta, filtragem e armazenamento de
+    dados em escala.
+    \item \textbf{Normalização}: Algoritmos de visão computacional e
+    processamento de sinal para garantir a integridade geométrica e temporal das
+    entradas.
+    \item \textbf{Treinamento}: A implementação da rede neural híbrida e das
+    rotinas de otimização.
+\end{enumerate}
+
+A Figura~\ref{fig:visao-geral-pipeline} apresenta uma visão integrada dessas
+três macroetapas, cujo detalhamento individual é objeto das seções subsequentes.
+
+% =====================================================================
+% FIGURA OBSOLETA — REDESENHAR (prioridade ALTA)
+% A imagem atual contém seis erros factuais: (1) logo do TikTok, quando a
+% coleta é só do YouTube; (2) filtro "duração < 60s", removido do scraper;
+% (3) ramo "Modelo Whisper (medium, ASR) -> Geração de Pseudo-Labels ->
+% Limpeza e Padronização", que nunca existiu no caminho executado;
+% (4) "Pseudo-Label de Texto Normalizado" no Data Lake, idem; (5)
+% "Backbone Conformer" e "Cálculo de Perda Híbrida (L_CTC + L_Att)";
+% (6) "Otimizador AdamW".
+%
+% PROMPT PARA GERAR O NOVO DIAGRAMA (colar em uma IA de diagramação;
+% pedir saída em SVG, orientação retrato, fundo branco, português):
+%
+%   Desenhe um diagrama de fluxo em quatro quadrantes, com o título
+%   "Fluxo Ponta-a-Ponta: Da Coleta de Dados ao Modelo AV-S2ST".
+%
+%   QUADRANTE 1 (sup. esq.) — "INGESTÃO DE DADOS EM ESCALA (foco em
+%   resiliência)": logo do YouTube apenas -> "Módulo yt-dlp
+%   (force_ipv4 = True, extração preguiçosa)" -> "Filtro de idioma
+%   (metadado = pt ou pt-br)" -> "Download de vídeos". Anote ao lado do
+%   filtro: "query fixa: 'discurso monologo recitar'".
+%
+%   QUADRANTE 2 (sup. dir.) — "PRÉ-PROCESSAMENTO E NORMALIZAÇÃO
+%   MULTIMODAL (foco em fidelidade)": DOIS ramos apenas.
+%     Ramo visual: "Vídeo original" -> "Detecção MediaPipe (Full Range,
+%     com fallback Short Range)" -> "Alinhamento afim parcial (LMEDS)" ->
+%     "Suavização temporal (janela 12 quadros)" -> "ROI labial 96x96, RGB".
+%     Ramo acústico: "Áudio original" -> "Reamostragem 16 kHz" ->
+%     "Extração de unidades discretas (mAV-HuBERT + K-means)" ->
+%     "Unidades 0-999".
+%   NÃO inclua nenhum bloco de ASR, transcrição, texto ou regex.
+%
+%   QUADRANTE 3 (inf. esq.) — "PERSISTÊNCIA NO DATA LAKE (Google Drive)":
+%   árvore de pastas root/<ano>/<mês>/<dia>/ com DOIS artefatos folha:
+%   "mouth_cropped/ (vídeo fonte, ROI labial)" e "synthetic_targets/
+%   (vídeo alvo gerado pelo modelo)". Sem arquivo de texto.
+%
+%   QUADRANTE 4 (inf. dir.) — "GERAÇÃO DE ALVOS E AJUSTE FINO (foco em
+%   adaptação de domínio)". Divida em dois sub-blocos:
+%     (a) "Geração do alvo por auto-destilação": "Vídeo PT bruto" ->
+%     "Pipeline AV2AV pré-treinado completo (av2unit + unit2unit +
+%     unit2av)" -> "Vídeo EN sintético" -> "av2unit novamente" ->
+%     "unidades EN (rótulo de treino)". Desenhe uma seta curva tracejada
+%     voltando do "Vídeo EN sintético" para o bloco pré-treinado, rotulada
+%     "circularidade: o alvo é gerado pelo mesmo checkpoint que serve de
+%     inicialização".
+%     (b) "Ajuste fino do unit2unit": "unidades PT -> unidades EN" ->
+%     "Entropia cruzada com suavização de rótulos (0,2)" ->
+%     "Otimizador Adam + decaimento polinomial (warmup 3000)".
+%
+%   NÃO inclua: TikTok, Whisper, pseudo-labels textuais, Conformer, CTC,
+%   perda híbrida, AdamW.
+% =====================================================================
+\begin{figure}[htb]
+    \caption{\label{fig:visao-geral-pipeline}Visão geral do pipeline proposto,
+    articulando as três macroetapas: ingestão de vídeos \textit{in the wild},
+    normalização audiovisual e treinamento da rede neural híbrida.}
+    \begin{center}
+        \includegraphics[height=0.72\textheight]{figuras/fig07_visao_geral_pipeline.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\section{Engenharia de Dados}
+\label{sec:engenharia-dados}
+
+A eficácia de modelos generativos de fala é dependente da representatividade
+estatística dos dados de treinamento. Conforme observado por
+\textcite{chung2018voxceleb2} durante o desenvolvimento do \textit{dataset}
+VoxCeleb, conjuntos de dados capturados em ambientes de estúdio controlados ---
+caracterizados por iluminação perfeita, ausência de ruído e dicção pausada ---
+falham em capturar a variabilidade estocástica encontrada em cenários reais de
+aplicação.
+
+Para superar o problema de discrepância de domínio e viabilizar a dublagem em
+cenários não rotulados (''\textit{in the wild}''), optou-se por uma estratégia
+de coleta dinâmica de dados diretamente de plataformas de vídeo social (YouTube
+e TikTok). A amostragem focou deliberadamente em conteúdos de curta duração
+($T \leq 60$s), assemelhando-se ao formato \textit{Shorts}.
+
+Essa restrição temporal não é arbitrária; ela obedece a duas premissas técnicas,
+alinhadas às estratégias de eficiência propostas no modelo AV-TranSpeech
+\cite{huang2023avtranspeech}:
+
+\begin{enumerate}
+    \item \textbf{Densidade Informacional}: Vídeos curtos em redes sociais
+    tendem a apresentar uma alta densidade de fala espontânea e expressiva,
+    minimizando segmentos de silêncio ou música que não contribuem para o
+    aprendizado da correlação visuo-fonética.
+
+    \item \textbf{Viabilidade Computacional}: O custo de memória dos mecanismos
+    de Autoatenção em \textit{Transformers} cresce quadraticamente com o
+    comprimento da sequência. Limitar a duração dos \textit{clipes} permite o
+    treinamento com \textit{batch sizes} maiores, acelerando a convergência sem
+    sacrificar a resolução temporal necessária para a isocronia.
+\end{enumerate}
+
+\subsection{Ingestão}
+\label{subsec:ingestao}
+
+A operação de coleta de dados em escala enfrenta desafios relacionados à
+instabilidade de conexões e mecanismos de limitação de taxa
+(\textit{throttling}) impostos pelas plataformas de origem. Para mitigar esses
+riscos e assegurar a continuidade do fluxo de dados, o sistema de ingestão foi
+arquitetado com base em princípios de resiliência e otimização de recursos.
+
+No nível de rede, implementou-se a \textit{flag} \lstinline|force_ipv4=True| no
+extrator base (\texttt{yt-dlp}) para contornar latências e \textit{timeouts}
+frequentes associados ao protocolo IPv6 em rotas de \textit{scraping}.
+Adicionalmente, adotou-se uma estratégia de Extração Preguiçosa (\textit{Lazy
+Extraction}) através do parâmetro \lstinline|extract_flat|. Essa técnica separa
+a requisição de metadados (leve) da requisição de \textit{download} do binário
+(pesada), permitindo que os filtros de duração e idioma
+(Listing~\ref{lst:filtragem}) sejam aplicados \textit{a priori}. Isso evita o
+consumo desnecessário de largura de banda e processamento em vídeos que não
+atendem aos critérios de isocronia.
+
+Para garantir a integridade dos dados locais, especialmente em ambientes
+sujeitos a bloqueios de arquivo (\textit{File Locking} em NTFS), integrou-se um
+mecanismo de \textit{Retry Logic} com Recuo Exponencial (\textit{Exponential
+Backoff}). Esta abordagem aguarda intervalos de tempo crescentes entre
+tentativas falhas de I/O, prevenindo condições de corrida durante a limpeza de
+arquivos temporários. O fluxo completo de ingestão está representado na
+Figura~\ref{fig:pipeline-dados}.
+
+% =====================================================================
+% FIGURA OBSOLETA — REDESENHAR (prioridade MÉDIA)
+% O ramo visual da imagem atual está correto. O que está errado: (1) logo
+% do TikTok (a coleta é só do YouTube); (2) "Filtro de tamanho e
+% linguagem" — o filtro de duração foi removido do scraper, só resta o de
+% idioma; (3) todo o ramo "Áudio Cru -> Pseudo-Labeling -> REGEX
+% (Normalização de Texto)", que nunca existiu no caminho executado.
+%
+% PROMPT PARA GERAR O NOVO DIAGRAMA (colar em uma IA de diagramação;
+% pedir saída em SVG, orientação paisagem, fundo branco, português):
+%
+%   Desenhe um diagrama de fluxo horizontal da esquerda para a direita,
+%   com o título "Pipeline de Engenharia de Dados".
+%
+%   À esquerda, um bloco "Fontes de Dados" contendo APENAS o logo do
+%   YouTube (não inclua TikTok nem outras plataformas).
+%
+%   Seta para um ícone de funil rotulado "Filtro de idioma (metadado do
+%   YouTube = pt ou pt-br)". Anote embaixo, em fonte menor:
+%   "sem filtro de duração".
+%
+%   Do funil, DUAS setas para dois blocos empilhados verticalmente:
+%
+%   Bloco superior, "Processamento Visual": ícone de quadro de vídeo
+%   ("Quadro bruto") -> ícone de detecção facial ("Detecção MediaPipe") ->
+%   ícone de recorte de boca ("Recorte da boca 96x96, RGB"). Anote:
+%   "alinhamento afim (LMEDS) + suavização temporal (12 quadros)".
+%
+%   Bloco inferior, "Processamento de Áudio": ícone de áudio ("Áudio
+%   bruto") -> "Reamostragem 16 kHz" -> "Remux com o vídeo recortado
+%   (ffmpeg -shortest)". IMPORTANTE: este ramo NÃO deve conter nenhuma
+%   etapa de transcrição, ASR, texto ou regex.
+%
+%   Ambos convergem, à direita, em "Armazenamento no Google Drive
+%   (mouth_cropped/<ano>/<mês>/<dia>/)", com o ícone do Drive.
+% =====================================================================
+\begin{figure}[htb]
+    \caption{\label{fig:pipeline-dados}Pipeline de Engenharia de Dados}
+    \begin{center}
+        \includegraphics[width=0.9\textwidth]{figuras/fig08_pipeline_dados.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+A persistência dos dados segue o paradigma de \textit{Data Lake} Estruturado
+hospedado no Google Drive. A organização dos artefatos utiliza particionamento
+temporal hierárquico (Ano/Mês/Dia). Essa estrutura facilita a rastreabilidade e
+o versionamento do \textit{dataset} e otimiza a indexação para o carregamento
+subsequente durante o treinamento.
+
+\begin{lstlisting}[
+    caption={Heurísticas de Filtragem e Configuração do Pipeline de Ingestão},
+    label={lst:filtragem}
+]
+def video_filter(info_dict):
+    """
+    Aplica heurísticas de pré-validação nos metadados.
+    Descarta vídeos fora do escopo antes do download do binário.
+    """
+    duration = info_dict.get('duration')
+    language = info_dict.get('language')
+
+    # Restrição de Isocronia: Apenas vídeos curtos (<60s)
+    if duration and duration > 60:
+        return "Duration is more than 60s"
+
+    # Restrição de Domínio: Apenas português
+    if language and language.lower() not in ('pt', 'pt-br'):
+        return f"Language matches {language}, not PT"
+
+    return None
+
+def main_pipeline():
+    # Configuração de extração
+    ydl_opts = {
+        'format': 'bestvideo+bestaudio/best',
+        'merge_output_format': 'mp4',
+        'cookiefile': 'cookies.txt',  # Autenticação para evitar throttling
+        'force_ipv4': True,           # Estabilidade de conexão
+        'quiet': True,
+        'extract_flat': True          # Lazy Extraction de metadados
+    }
+
+    # Orquestração do upload para o Data Lake
+    upload_files_to_drive(
+        local_path=DOWNLOAD_DIR,
+        root_folder_name=GDRIVE_ROOT,
+        client_secrets_path=SECRETS_PATH
+    )
+\end{lstlisting}
+
+\subsection{Aspectos Legais e Éticos da Coleta de Dados}
+\label{subsec:lgpd}
+
+A coleta de vídeos em plataformas sociais implica o tratamento de dados
+pessoais --- incluindo a voz e a imagem de falantes identificáveis ---, o que
+exige observância à Lei Geral de Proteção de Dados Pessoais (LGPD, Lei
+nº 13.709/2018). Reconhece-se que o conteúdo, ainda que de acesso público, não é
+desprovido de proteção legal: a publicidade do dado não autoriza, por si só,
+qualquer finalidade de tratamento.
+
+A base legal que ampara esta pesquisa é a prevista no Art.~7º, IV, da LGPD, que
+admite o tratamento de dados pessoais para a realização de estudos por órgão de
+pesquisa, garantida, sempre que possível, a anonimização. O pipeline
+implementado adota as seguintes salvaguardas:
+
+\begin{alineas}
+    \item \textbf{Minimização de dados}: o pré-processamento descarta o quadro
+    integral e retém apenas a Região de Interesse labial ($96 \times 96$
+    \textit{pixels}), reduzindo ao mínimo necessário à tarefa a superfície de
+    dados pessoais efetivamente processada.
+
+    \item \textbf{Não redistribuição}: os vídeos brutos não são publicados nem
+    compartilhados; o \textit{Data Lake} permanece em ambiente de acesso
+    restrito. O artefato disponibilizado como resultado da pesquisa é o modelo
+    treinado e o pipeline metodológico, e não o corpus de origem.
+
+    \item \textbf{Finalidade restrita}: os dados são empregados exclusivamente
+    para o treinamento e a avaliação do modelo de dublagem, sem qualquer uso
+    para identificação, perfilamento ou reconhecimento de indivíduos.
+
+    \item \textbf{Conteúdo sintético rastreável}: reconhecendo o risco de uso
+    dual da tecnologia, toda saída gerada pelo modelo incorpora identificação
+    explícita como conteúdo sintético, mitigando o potencial de produção de
+    \textit{deepfakes} não consentidos.
+\end{alineas}
+
+Ressalva-se que dados biométricos faciais são classificados como dados pessoais
+sensíveis (Art.~11 da LGPD), sujeitos a regime de proteção mais estrito. Como
+encaminhamento pendente, prevê-se a submissão do protocolo de coleta à
+apreciação do comitê de ética institucional, formalizando a avaliação de
+conformidade antes da divulgação definitiva dos resultados.
+
+\section{Pré-processamento}
+\label{sec:preprocessamento}
+
+A qualidade dos dados de entrada impõe o limite superior de desempenho em
+modelos de aprendizado profundo. Dados brutos provenientes da web apresentam
+ruído estrutural significativo: variações de iluminação, oclusões faciais
+parciais, rotações de cabeça e artefatos de compressão. Para mitigar esses
+fatores, desenvolveu-se um pipeline de transformação rigoroso, desenhado para
+garantir a consistência espacial da região labial e a fidelidade das
+transcrições, requisitos críticos para a convergência de modelos como o
+AV-HuBERT \cite{shi2022avhubert}.
+
+\subsection{Extração Visual e Estabilização Geométrica}
+\label{subsec:extracao-visual}
+
+A extração da Região de Interesse (ROI) labial não pode ser tratada como um
+simples recorte estático. A movimentação natural do falante exige um
+rastreamento dinâmico e robusto. Esta etapa é implementada em um repositório
+próprio, separado do código de treinamento e inferência, e adapta o protocolo de
+pré-processamento do Auto-AVSR. O módulo de visão computacional fundamenta-se na
+biblioteca MediaPipe \cite{lugaresi2019mediapipe}, implementando uma estratégia
+de detecção facial híbrida. O algoritmo prioriza o modelo de alta
+precisão (\textit{Full Range}) e recorre ao modelo de curto alcance
+(\textit{Short Range}) apenas em casos de falha, maximizando o \textit{recall}
+em vídeos com enquadramentos não convencionais.
+
+Para garantir que a rede neural foque na articulação fonética e não nas
+variações de pose, implementou-se um algoritmo de normalização geométrica
+inspirado no protocolo do LRS3-TED \cite{afouras2018lrs3}:
+
+\subsubsection{Alinhamento Afim Parcial (Correção de Pose)}
+\label{subsubsec:alinhamento-afim}
+
+Para corrigir variações de rotação no plano (\textit{roll}) e escala, aplica-se
+uma Transformada Afim Parcial a cada quadro. A matriz de transformação $M$ é
+estimada para alinhar os \textit{landmarks} detectados $P$ a uma face canônica
+de referência $P'$. Utiliza-se o método estatístico \textit{Least Median of
+Squares} (LMEDS) em vez dos Mínimos Quadrados tradicionais, pois o LMEDS é
+robusto a \textit{outliers} (como uma mão cobrindo parte do rosto):
+
+\begin{equation}
+    \min_{M} \left( \operatorname{mediana}_i \; \lVert P'_i - M \cdot P_i \rVert^2 \right)
+\end{equation}
+
+Este processo assegura a invariância geométrica: a boca aparece sempre
+centralizada e na mesma escala, independentemente da distância do falante à
+câmera.
+
+\subsubsection{Filtragem Temporal (Anti-Jitter)}
+\label{subsubsec:antijitter}
+
+A detecção \textit{frame}-a-\textit{frame} introduz um ruído estocástico de alta
+frequência (\textit{jitter}), fazendo a ROI ''tremer''. Para mitigar este
+efeito, aplica-se um filtro passa-baixa via média móvel temporal com janela
+$N = 12$. A posição suavizada $\hat{L}_t$ de um \textit{landmark} no instante $t$
+é dada por:
+
+\begin{equation}
+    \hat{L}_t = \frac{1}{N} \sum_{j=0}^{N-1} L_{t-j}
+\end{equation}
+
+A ROI final é extraída como um recorte fixo de $96 \times 96$ \textit{pixels},
+dimensão padrão para ResNet-18, conforme ilustra a Figura~\ref{fig:roi}.
+
+\begin{figure}[htb]
+    \caption{\label{fig:roi}Normalização da Região de Interesse (ROI)}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{figuras/fig09_roi_normalizacao.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\subsection{Geração do Corpus Pseudo-Paralelo por Auto-destilação}
+\label{subsec:pseudo-labels}
+
+O treinamento supervisionado de um tradutor audiovisual exigiria pares
+\textit{(vídeo em português, vídeo dublado em inglês)} alinhados. Esse corpus
+não existe publicamente para o par PT-BR$\rightarrow$EN. A estratégia adotada
+para contorná-lo é a geração automática dos alvos pelo próprio sistema
+pré-treinado --- e é importante descrevê-la com precisão, porque dela decorrem
+consequências analisadas no capítulo de discussão.
+
+Convém, antes, afastar uma alternativa que poderia ser suposta: \textbf{o
+pipeline não emprega transcrição automática de fala em nenhuma etapa}. Não há
+geração de \textit{pseudo-labels} textuais, nem normalização de texto, nem
+qualquer representação linguística intermediária no caminho de treinamento. O
+sistema é integralmente \textit{textless}: opera sobre sequências de unidades
+discretas, e o dicionário do modelo é composto exclusivamente por índices
+numéricos e marcadores de idioma (Seção~\ref{subsubsec:encoder}).
+
+O procedimento efetivamente implementado tem duas voltas de realimentação:
+
+\begin{enumerate}
+    \item \textbf{Geração do alvo}: cada vídeo bruto em português é submetido ao
+    pipeline AV2AV \textbf{pré-treinado completo} --- os três estágios,
+    \textit{av2unit}, \textit{unit2unit} e \textit{unit2av} --- na direção
+    PT$\rightarrow$EN. O produto é um vídeo dublado em inglês, sintetizado pelo
+    próprio modelo, que passa a desempenhar o papel de ''alvo'' do par.
+
+    \item \textbf{Re-codificação em unidades}: esse vídeo sintético é então
+    processado novamente pelo \textit{av2unit} --- o mesmo mAV-HuBERT usado do
+    lado da fonte --- para produzir a sequência de unidades discretas que
+    constitui o rótulo efetivo de treinamento.
+\end{enumerate}
+
+O ajuste fino consiste, portanto, em ensinar o \textit{unit2unit} a mapear
+unidades extraídas de fala real em português para unidades derivadas de sua
+própria saída anterior. Trata-se de \textbf{auto-destilação}
+(\textit{self-distillation}): o checkpoint que gera os alvos é literalmente o
+mesmo que serve de inicialização para o treinamento
+(Seção~\ref{subsec:funcao-perda}).
+
+Essa circularidade é uma escolha metodológica deliberada, e não um acidente,
+mas impõe um teto epistêmico que precisa ser declarado desde já: \textbf{o
+modelo não pode, por esse mecanismo, aprender a traduzir melhor do que já
+traduzia}. O que se pode legitimamente esperar dele é adaptação de domínio pelo
+lado da entrada --- que permanece sendo fala humana real, com o sotaque, a
+prosódia e as condições acústicas do português brasileiro coletado \textit{in
+the wild} --- e recalibração da distribuição de saída, na linha do que a
+literatura de \textit{self-training} em tradução automática descreve
+\cite{he2020selftraining}. Em contrapartida, qualquer erro sistemático do
+modelo pré-treinado (notadamente em nomes próprios e vocabulário raro) entra no
+treinamento com estatuto de rótulo correto, sem qualquer verificação humana.
+Essa limitação é retomada, à luz dos resultados medidos, no capítulo de
+discussão.
+
+\subsection{Sincronização Temporal e Compatibilidade Espectral}
+\label{subsec:sincronizacao}
+
+A dessincronia entre áudio e vídeo, conhecida como \textit{drift}, é um problema
+comum em vídeos longos da web. A integridade temporal foi assegurada na etapa de
+\textit{remuxing} via FFmpeg com a \textit{flag} \lstinline|-shortest|, que
+trunca o \textit{stream} mais longo para coincidir com o mais curto.
+
+No domínio da frequência, o áudio é reamostrado obrigatoriamente para 16\,kHz.
+Esta taxa é o padrão ouro para modelos de representação de fala
+auto-supervisionados, como o Wav2Vec 2.0 \cite{baevski2020wav2vec2} e HuBERT
+\cite{hsu2021hubert}, garantindo a compatibilidade espectral dos pesos
+pré-treinados utilizados na inicialização do modelo.
+
+\section{Pipeline de Treinamento e Validação}
+\label{sec:treinamento}
+
+O sistema não é treinado de ponta a ponta como uma rede única. Dos três estágios
+descritos na Seção~\ref{sec:visao-geral}, apenas o \textbf{tradutor de unidades}
+(\textit{unit2unit}) é objeto de ajuste fino neste trabalho; o extrator de
+unidades (\textit{av2unit}, mAV-HuBERT) e o renderizador audiovisual
+(\textit{unit2av}) são utilizados como modelos pré-treinados congelados, sem
+qualquer atualização de parâmetros. Essa delimitação é o que torna controlada a
+comparação experimental apresentada no capítulo de validação quantitativa: entre
+a condição \textit{baseline} e a condição ajustada, um único componente do
+pipeline muda.
+
+\subsection{Arquitetura Neural}
+\label{subsec:arquitetura-neural}
+
+Descrevem-se a seguir os três componentes do pipeline, distinguindo com clareza
+o que é pré-treinado e utilizado como está do que é efetivamente treinado neste
+trabalho.
+
+\subsubsection{Papel do AV-HuBERT na Arquitetura}
+\label{subsubsec:papel-avhubert}
+
+O modelo mAV-HuBERT pré-treinado, fundamentado na Seção~\ref{sec:ssl}, é o
+\textbf{extrator de unidades} do pipeline, e cumpre esse papel nas duas pontas
+do par de treinamento. Aplicando-se a quantização vetorial por K-means
+(Seção~\ref{subsec:kmeans}) sobre suas representações latentes, cada vídeo é
+convertido em uma sequência de unidades discretas: do lado da fonte, a partir do
+vídeo original em português; do lado do alvo, a partir do vídeo sintético gerado
+pela etapa descrita na Seção~\ref{subsec:pseudo-labels}.
+
+Convém ser explícito quanto ao que ele \textbf{não} faz: seus pesos não são
+atualizados em momento algum, e não servem de inicialização para o tradutor de
+unidades. A transferência de aprendizado que sustenta este trabalho ocorre em
+outro ponto --- o tradutor parte dos pesos de um modelo UTUT já treinado para
+tradução unidade-a-unidade multilíngue, e é esse checkpoint, não o mAV-HuBERT,
+que o ajuste fino modifica.
+
+\subsubsection{Tradutor de Unidades (Codificador-Decodificador)}
+\label{subsubsec:encoder}
+
+O componente treinado é um modelo sequência-a-sequência do tipo
+\textit{Transformer}, na configuração de um BART de grande porte
+\cite{lewis2020bart}, adotada pelo modelo UTUT \cite{kim2023utut} para a tarefa
+de tradução unidade-a-unidade. A configuração efetiva compreende 12 camadas de
+codificador e 12 de decodificador, dimensão de modelo 1024, 16 cabeças de
+atenção, dimensão interna das camadas \textit{feed-forward} de 4096 e
+codificação posicional senoidal (não aprendida), totalizando
+355.864.578 parâmetros, todos treináveis --- não há congelamento parcial dentro
+deste estágio.
+
+O vocabulário tem 1024 símbolos e é inteiramente não textual: 1000 unidades
+discretas de fala (índices 0--999), 19 marcadores de idioma, um símbolo de
+mascaramento e os quatro símbolos especiais do \textit{framework} de treinamento
+(início e fim de sequência, preenchimento e desconhecido). Uma sequência de
+entrada é, portanto, uma cadeia de inteiros acompanhada do par de marcadores que
+indica a direção da tradução.
+
+\subsubsection{Estratégia de decodificação}
+\label{subsubsec:decodificacao}
+
+A geração das unidades no idioma alvo ocorre por busca em feixe, com penalização
+de repetição de \textit{n}-gramas para mitigar os ciclos degenerados a que
+decodificadores autorregressivos são suscetíveis em sequências longas. O
+comprimento da saída é livre: não há restrição de igualdade nem preditor de
+comprimento nesta etapa, apenas um teto proporcional ao comprimento da entrada.
+Essa liberdade é deliberada e tem consequência direta sobre a isocronia,
+retomada na Seção~\ref{subsec:isocronia-real}: como a tradução pode ser mais
+curta ou mais longa que o original, o alinhamento temporal não pode ser
+resolvido aqui, e é transferido para o estágio de síntese.
+
+\subsubsection{Mecanismo de Fusão Audiovisual (Early Fusion)}
+\label{subsubsec:early-fusion}
+
+A fusão multimodal deste pipeline ocorre inteiramente dentro do extrator de
+unidades pré-treinado, e não em um módulo implementado neste trabalho --- uma
+distinção importante, porque é ela que determina o alcance real das conclusões
+sobre multimodalidade apresentadas adiante. Em consonância com o que
+\textcite{choi2024av2av} reportam no modelo AV2AV, o mAV-HuBERT adota
+\textit{Early Fusion}: os fluxos de vídeo ($x_{\text{visual}}$) e áudio
+($x_{\text{audio}}$) são processados independentemente por \textit{Frontends}
+(baseados em ResNet-18) e concatenados na dimensão de canais antes de serem
+projetados para o espaço latente do codificador:
+
+\begin{equation}
+    h_{\text{input}} = W_p \cdot \mathrm{Concat}\big(
+        \mathrm{ResNet}_V(x_{\text{visual}}),\;
+        \mathrm{ResNet}_A(x_{\text{audio}})
+    \big) + b_p
+\end{equation}
+
+Essa fusão precoce obriga a rede a aprender uma representação conjunta
+sincronizada desde as camadas iniciais. A modalidade visual atua, portanto, como
+uma ''âncora temporal'' rígida, guiando a geração acústica e prevenindo a deriva
+temporal (\textit{drift}) comum em modelos apenas de áudio.
+
+\subsubsection{Renderizador Audiovisual (\textit{unit2av})}
+\label{subsubsec:decoder}
+
+O estágio final converte a sequência de unidades traduzidas em áudio e vídeo.
+Ele é composto por um \textbf{preditor de duração}, que estima quantos quadros
+cada unidade deve ocupar; um vocoder neural condicionado a unidades, do tipo
+\textit{HiFi-GAN} adaptado \cite{polyak2021resynthesis}, que sintetiza a forma
+de onda; e um renderizador facial, que gera os recortes de boca reinseridos no
+vídeo original. Um codificador de locutor extrai um vetor de identidade vocal do
+áudio de origem, de modo que a voz sintetizada preserva o timbre do falante
+original em vez de usar uma voz genérica. Todo esse estágio é pré-treinado e
+permanece congelado.
+
+A Figura~\ref{fig:arquitetura-avs2st} sintetiza a arquitetura do sistema.
+
+% =====================================================================
+% FIGURA OBSOLETA — REDESENHAR (prioridade ALTA)
+% A imagem atual mostra: ResNet-18 duplo -> Concatenação -> Projeção Linear
+% -> "Conformer Encoder" -> "Transformer Decoder", com uma caixa vermelha
+% "CTC Loss (Alinhamento Monotônico)" saindo do encoder. Nada disso
+% corresponde ao sistema executado: não há Conformer, não há CTC, e o
+% diagrama confunde o extrator de unidades pré-treinado com o modelo
+% treinado.
+%
+% PROMPT PARA GERAR O NOVO DIAGRAMA (colar em uma IA de diagramação;
+% pedir saída em SVG ou Mermaid, fundo branco, texto em português):
+%
+%   Desenhe um diagrama de blocos horizontal de um pipeline de tradução
+%   audiovisual fala-para-fala em TRÊS estágios sequenciais. Use cor de
+%   preenchimento CINZA CLARO para os blocos congelados (pré-treinados) e
+%   AZUL para o único bloco treinado, com uma legenda explicando essa
+%   convenção.
+%
+%   ENTRADA (à esquerda): "Vídeo PT, 25 fps", com duas setas saindo para o
+%   estágio 1 — uma rotulada "recorte de boca 96x96" e outra "áudio 16 kHz".
+%
+%   ESTÁGIO 1 — CINZA, rótulo "av2unit — mAV-HuBERT (pré-treinado,
+%   congelado)". Dentro dele, dois pequenos frontends ("ResNet-18 (vídeo)" e
+%   "CNN (áudio)") convergindo para um bloco "Fusão precoce" e depois
+%   "Codificador Transformer". Saída rotulada "unidades discretas PT
+%   (vocabulário 0-999)".
+%
+%   ESTÁGIO 2 — AZUL, rótulo "unit2unit — tradutor de unidades
+%   (BART large: 12 camadas de codificador + 12 de decodificador, dim. 1024,
+%   16 cabeças, 355,9 M parâmetros)". Abaixo do bloco, uma nota:
+%   "ÚNICO COMPONENTE AJUSTADO — inicializado a partir do checkpoint UTUT".
+%   Saída rotulada "unidades EN (comprimento livre, busca em feixe)".
+%   Marque essa seta com um pequeno aviso: "não preserva o comprimento da
+%   entrada".
+%
+%   ESTÁGIO 3 — CINZA, rótulo "unit2av — renderizador AV (pré-treinado,
+%   congelado)". Dentro, em sequência vertical: "Preditor de duração"
+%   -> "Expansão por repetição (repeat_interleave)" -> e daí DUAS setas
+%   partindo do MESMO ponto para dois blocos irmãos: "Vocoder HiFi-GAN
+%   condicionado a unidades" (saída: "áudio EN 16 kHz") e "Renderizador
+%   facial" (saída: "quadros de boca 96x96, 25 fps"). Ao lado da
+%   bifurcação, destaque a anotação: "razão fixa 2 unidades por quadro
+%   (50 Hz / 25 fps) — a isocronia é estrutural: as duas modalidades
+%   derivam do mesmo tensor". Um bloco lateral menor, também cinza,
+%   rotulado "Codificador de locutor (GE2E)", com seta partindo do áudio de
+%   entrada original e chegando ao vocoder, anotado "preserva o timbre do
+%   falante".
+%
+%   SAÍDA (à direita): as duas setas convergem em "Composição e mux
+%   (ffmpeg)" e daí para "Vídeo EN final, 25 fps".
+%
+%   NÃO inclua: CTC, perda híbrida, Conformer, AdamW, nem qualquer seta de
+%   retropropagação para os blocos cinza.
+% =====================================================================
+\begin{figure}[htb]
+    \caption{\label{fig:arquitetura-avs2st}Arquitetura do pipeline AV-S2ST em
+    três estágios, com destaque para o único componente ajustado neste trabalho}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{figuras/fig10_arquitetura_avs2st.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\subsection{Mecanismo Efetivo de Isocronia}
+\label{subsec:isocronia-real}
+
+Conforme antecipado na Seção~\ref{subsec:isocronia-ctc}, a isocronia deste
+sistema não decorre de uma restrição de alinhamento imposta durante o
+treinamento do tradutor de unidades, que gera sua saída por busca em feixe, sem
+preservar o comprimento da entrada e sem qualquer mecanismo do tipo CTC. Ela é,
+em vez disso, uma propriedade estrutural do estágio de renderização.
+
+O preditor de duração interno ao vocoder estima, para cada unidade discreta da
+sequência traduzida, quantos quadros de áudio a 50\,Hz ela deve ocupar; a
+sequência é então expandida por repetição de acordo com essas durações. É
+exatamente esse mesmo tensor expandido --- e não duas sequências independentes
+--- que condiciona tanto a síntese de áudio quanto a síntese de vídeo, sob uma
+razão fixa de duas unidades por quadro (50\,Hz de unidades para 25\,fps). O
+número de quadros do vídeo gerado é, portanto, uma função determinística do
+comprimento da sequência de áudio.
+
+A consequência é que \textbf{o alinhamento entre fala e movimento labial não é
+aprendido, mas construído}: não há como violá-lo, porque as duas modalidades
+derivam do mesmo dado. Isso tem duas implicações para a interpretação dos
+resultados. Primeiro, medidas de sincronia labial não devem ser lidas como
+evidência sobre o tradutor de unidades. Segundo, e mais relevante para o desenho
+experimental, como o estágio de renderização é idêntico nas duas condições
+comparadas, o ajuste fino só pode afetar a sincronia \textbf{indiretamente},
+pela via do conteúdo e do ritmo da tradução que alimenta o renderizador ---
+expectativa que os resultados medidos vêm a confirmar.
+
+Registre-se, por fim, que a duração total do vídeo traduzido não é forçada a
+coincidir com a do original. Traduções mais curtas produzem vídeos mais curtos,
+e não há preenchimento por pausa sintética --- uma tentativa nesse sentido foi
+implementada e revertida por degradar a inteligibilidade da fala gerada.
+
+\subsection{Função de Perda e Otimização}
+\label{subsec:funcao-perda}
+
+O ajuste fino do tradutor de unidades é tratado como um problema de
+classificação sequencial convencional. A função objetivo é a
+\textbf{entropia cruzada com suavização de rótulos}
+(\textit{label-smoothed cross-entropy}), com fator de suavização $0{,}2$:
+
+\begin{equation}
+    \mathcal{L} = -\sum_{t=1}^{L} \Big[
+        (1-\varepsilon)\log p(y_t \mid y_{<t}, X)
+        + \frac{\varepsilon}{|V|}\sum_{v \in V} \log p(v \mid y_{<t}, X)
+    \Big]
+\end{equation}
+
+onde $\varepsilon = 0{,}2$, $V$ é o vocabulário de 1024 símbolos e $X$ a
+sequência de unidades de entrada. A suavização redistribui parte da massa de
+probabilidade do rótulo correto para o restante do vocabulário, penalizando
+predições excessivamente confiantes --- precaução particularmente pertinente
+aqui, dado que os rótulos são gerados automaticamente e, portanto, ruidosos
+(Seção~\ref{subsec:pseudo-labels}).
+
+Cabe explicitar o que \textbf{não} compõe essa função objetivo. Não há termo de
+CTC, nem perda de sincronia labial, nem qualquer penalidade de alinhamento
+temporal: a isocronia, como estabelecido na Seção~\ref{subsec:isocronia-real},
+é garantida por construção no estágio de renderização e não participa da
+otimização. A função de perda é, portanto, monotarefa --- uma diferença
+substantiva em relação à formulação híbrida CTC/Atenção descrita como
+arquitetura projetada na Seção~\ref{subsec:projetada-vs-executada}.
+
+\subsubsection{Otimizador e Escalonamento}
+\label{subsubsec:otimizador}
+
+O treinamento é conduzido pelo otimizador Adam, com $\beta = (0{,}9,\ 0{,}98)$ e
+sem decaimento de peso. A taxa de aprendizado segue um escalonamento de
+decaimento polinomial de primeira ordem --- ou seja, linear --- precedido de um
+aquecimento (\textit{warmup}) de 3000 atualizações, com taxa de pico $10^{-4}$ e
+horizonte de 50\,000 atualizações. Aplica-se recorte de gradiente por norma
+($\lVert g \rVert \leq 0{,}1$) e \textit{dropout} de $0{,}1$, tanto nas camadas
+densas quanto nos mecanismos de atenção.
+
+Registre-se uma consequência importante desses valores, retomada na análise dos
+resultados: o horizonte de 50\,000 atualizações e o aquecimento de 3000 foram
+herdados de uma configuração pensada para corpora de grande porte. Como o corpus
+efetivamente reunido é muito menor (Seção~\ref{sec:engenharia-dados}), o
+treinamento inteiro se encerrou dentro da fase de aquecimento, sem que a taxa de
+aprendizado chegasse sequer ao valor de pico.
+
+\subsection{Mascaramento e Aumento de Dados}
+\label{subsec:mascaramento}
+
+A literatura de robustez multimodal atribui papel central a duas técnicas: o
+mascaramento espectro-temporal, do tipo SpecAugment \cite{park2019specaugment},
+e o \textit{modality dropout}, que zera integralmente uma das modalidades para
+forçar a rede a inferir o conteúdo fonético pela outra. Ambas são discutidas na
+Seção~\ref{sec:ssl} como parte do que confere ao mAV-HuBERT sua robustez a
+ruído.
+
+É necessário, contudo, ser preciso quanto ao seu escopo neste trabalho: essas
+técnicas pertencem ao \textbf{pré-treino do mAV-HuBERT}, realizado por seus
+autores originais, e não ao ajuste fino aqui conduzido. O estágio treinado nesta
+pesquisa opera sobre sequências unidimensionais de inteiros já extraídas, nas
+quais não existe distinção entre modalidade acústica e visual --- não há, nesse
+nível de representação, uma modalidade a ser mascarada. A robustez multimodal do
+sistema é, portanto, integralmente herdada do checkpoint pré-treinado, e não
+produzida ou reforçada pelo procedimento de adaptação.
+
+A Figura~\ref{fig:mascaramento} ilustra a estratégia de mascaramento tal como
+empregada no pré-treino autossupervisionado que originou o extrator de unidades.
+
+% =====================================================================
+% FIGURA A CORRIGIR — REDESENHAR (prioridade BAIXA)
+% O conteúdo visual (faixa de quadros e forma de onda com blocos pretos de
+% mascaramento) está conceitualmente certo. Três problemas: (1) erro de
+% digitação, "Dados Arcústicos" em vez de "Dados Acústicos"; (2) a caixa
+% de anotação menciona "aprendizado Zero-Shot", enquanto o trabalho é de
+% ajuste fino — o termo deve sair; (3) a figura sugere que o mascaramento
+% pertence ao treino conduzido nesta pesquisa, quando pertence ao
+% pré-treino do mAV-HuBERT, feito por seus autores originais.
+%
+% PROMPT PARA GERAR O NOVO DIAGRAMA (colar em uma IA de diagramação;
+% pedir saída em SVG, orientação paisagem, fundo branco, português):
+%
+%   Desenhe um diagrama didático de mascaramento multimodal, com o título
+%   "Mascaramento no pré-treino autossupervisionado do mAV-HuBERT".
+%
+%   Faixa superior, rotulada "Dados Visuais": uma tira de filme horizontal
+%   com quadros de recorte de boca, em que três segmentos não contíguos
+%   estão cobertos por retângulos pretos opacos.
+%
+%   Faixa inferior, rotulada "Dados Acústicos" (atenção à grafia): uma
+%   forma de onda senoidal horizontal com três segmentos cobertos por
+%   retângulos pretos, em posições DIFERENTES das do vídeo, para deixar
+%   claro que o mascaramento é independente entre modalidades.
+%
+%   Uma caixa de anotação apontando para o maior bloco preto do áudio,
+%   com o texto: "Mascaramento de modalidade: com o áudio suprimido, o
+%   modelo é forçado a inferir o conteúdo fonético pela leitura labial."
+%   NÃO use o termo "Zero-Shot".
+%
+%   Acrescente um rodapé em fonte menor, dentro da figura:
+%   "Etapa pertencente ao pré-treino do checkpoint utilizado; não faz
+%   parte do ajuste fino conduzido neste trabalho."
+% =====================================================================
+\begin{figure}[htb]
+    \caption{\label{fig:mascaramento}Estratégia de mascaramento multimodal
+    empregada no pré-treino autossupervisionado do extrator de unidades}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{figuras/fig11_mascaramento_multimodal.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\subsection{Arquitetura Projetada e Arquitetura Executada}
+\label{subsec:projetada-vs-executada}
+
+O percurso desta pesquisa compreendeu duas iterações de implementação, com
+decisões arquiteturais distintas. Documentá-las explicitamente, em vez de
+apresentar apenas o desenho final, é parte do compromisso de transparência
+metodológica assumido no enquadramento em \textit{Design Science Research}
+(Seção~\ref{sec:dsr}).
+
+A \textbf{primeira iteração} materializou o desenho originalmente projetado a
+partir da revisão de literatura: um tradutor de unidades com codificador
+Conformer (Seção~\ref{sec:conformer}), com 16 camadas de codificador, 6 de
+decodificador e dimensão de modelo 256, treinado a partir de inicialização
+aleatória. A intuição era a exposta no Capítulo~\ref{cap:fundamentacao} --- o
+viés indutivo convolucional favoreceria a modelagem das transições
+articulatórias locais. Essa iteração é analisada na
+Seção~\ref{sec:iteracao-conformer}.
+
+A \textbf{segunda iteração}, que produziu o modelo avaliado nesta dissertação,
+abandonou o treinamento a partir do zero em favor da transferência de
+aprendizado a partir de um modelo UTUT pré-treinado, cujo codificador é um
+\textit{Transformer} convencional de 12 camadas
+(Seção~\ref{subsubsec:encoder}). A motivação é direta e decorre do diagnóstico
+central deste trabalho: com um corpus da escala efetivamente obtida, treinar
+355 milhões de parâmetros do zero não é viável, e o viés indutivo de uma
+arquitetura melhor adaptada não compensa a ausência de dados. Partir de pesos
+que já codificam a tarefa de tradução unidade-a-unidade é, nesse regime, a única
+via com alguma expectativa de sucesso.
+
+O Quadro~\ref{quad:projetada-executada} sintetiza o contraste. Vale notar que a
+diferença não se restringe ao codificador: a formulação da perda também mudou,
+uma vez que a restrição de isocronia via CTC, prevista no desenho inicial, foi
+tornada desnecessária pela constatação de que o alinhamento já é garantido por
+construção no estágio de renderização (Seção~\ref{subsec:isocronia-real}).
+
+\begin{quadro}[htb]
+    \caption{\label{quad:projetada-executada}Contraste entre a arquitetura
+    projetada a partir da revisão de literatura e a efetivamente treinada e
+    avaliada.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{3.3cm}p{4.6cm}p{4.6cm}@{}}
+        \toprule
+        & \textbf{Projetada (1ª iteração)} & \textbf{Executada (2ª iteração)} \\
+        \midrule
+        Codificador & Conformer, 16 camadas, dim.\ 256 &
+        \textit{Transformer}, 12 camadas, dim.\ 1024 \\
+        \addlinespace
+        Decodificador & \textit{Transformer}, 6 camadas &
+        \textit{Transformer}, 12 camadas \\
+        \addlinespace
+        Inicialização & Aleatória (treino do zero) &
+        Checkpoint UTUT pré-treinado \\
+        \addlinespace
+        Função de perda & Híbrida CTC/Atenção &
+        Entropia cruzada com suavização de rótulos \\
+        \addlinespace
+        Mecanismo de isocronia & Restrição monotônica aprendida (CTC) &
+        Predição de duração no renderizador (por construção) \\
+        \addlinespace
+        Parâmetros & \textasciitilde{}30 milhões & 355,9 milhões \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\subsection{A Primeira Iteração: Conformer Treinado do Zero}
+\label{sec:iteracao-conformer}
+
+A primeira iteração foi implementada e executada, e seu registro está preservado
+no repositório: o modelo \texttt{conformer\_utut} permanece versionado e
+importável, e a execução de treinamento está registrada no servidor de
+rastreamento de experimentos, com data de 13 de fevereiro de 2026. Documentar
+seu desfecho é relevante porque a decisão de abandoná-la é o que justifica toda
+a arquitetura descrita nas seções anteriores.
+
+A configuração registrada difere substancialmente da adotada em seguida:
+inicialização aleatória (sem qualquer transferência de aprendizado),
+escalonamento de taxa de aprendizado por raiz inversa com pico de
+$5 \times 10^{-4}$ e aquecimento de 4000 atualizações, suavização de rótulos de
+$0{,}1$, sem recorte de gradiente e com lotes de apenas dois exemplos. A
+execução foi conduzida em uma estação de trabalho local, anterior à obtenção de
+acesso ao equipamento multiusuário descrito na
+Seção~\ref{sec:engenharia-dados}.
+
+Duas características dessa execução limitam o que se pode extrair dela, e ambas
+precisam ser declaradas. A primeira é que a \textbf{validação estava desativada}
+por configuração: não há, portanto, nenhuma medida de perda em dados retidos, e
+consequentemente nenhuma evidência sobre generalização --- apenas a perda de
+treinamento. A segunda é a duração: a execução registrada durou pouco mais de
+três minutos, com 29 pontos de métrica registrados, ao longo dos quais a perda
+de treinamento permaneceu essencialmente estável em torno de $1{,}57$. Trata-se,
+portanto, de um registro de execução curta, não de uma campanha de treinamento
+conduzida até a convergência.
+
+O abandono dessa iteração não decorreu de um resultado adverso medido --- não há
+resultado medido a reportar ---, mas de um diagnóstico sobre a viabilidade da
+estratégia. Treinar do zero um modelo sequência-a-sequência, ainda que de porte
+modesto, pressupõe volume de dados que o corpus efetivamente reunido não oferece
+(Seção~\ref{sec:engenharia-dados}). Sob essa restrição, o viés indutivo
+favorável do Conformer não compensa a ausência de conhecimento prévio sobre a
+tarefa: um modelo inicializado aleatoriamente precisa aprender, a partir de
+alguns poucos exemplos, tanto a estrutura da tradução unidade-a-unidade quanto
+as regularidades da língua alvo. Partir de um modelo que já domina a tarefa e
+adaptá-lo é, nesse regime, a única estratégia com expectativa razoável de
+sucesso --- e foi essa constatação, e não uma comparação empírica entre as duas
+arquiteturas, que motivou a mudança de rumo.
+
+Registre-se, por honestidade metodológica, que essa ausência de comparação
+empírica é em si uma limitação: não é possível afirmar, com base nos dados
+disponíveis, que a arquitetura Conformer seria inferior à adotada caso ambas
+dispusessem do mesmo volume de dados e do mesmo orçamento de treinamento. O que
+se afirma é apenas que, nas condições concretas desta pesquisa, ela não era
+viável.

@@ -1,0 +1,261 @@
+\chapter{Ameaças à Validade}
+\label{cap:ameacas}
+
+Este capítulo enumera as limitações que restringem o alcance das conclusões
+apresentadas. Adota-se a taxonomia consolidada por
+\textcite{wohlin2012experimentation}, que organiza as ameaças em quatro
+categorias --- validade de construto, interna, externa e de conclusão --- e
+acrescenta-se uma quinta, relativa às condições de infraestrutura e execução,
+pertinente a um trabalho conduzido sob o paradigma de \textit{Design Science
+Research}, em que o artefato e o processo de sua construção são objeto de
+avaliação.
+
+A exposição é deliberadamente exaustiva. Vários dos problemas relatados adiante
+foram descobertos no curso da própria pesquisa, alguns deles invalidando
+medições já realizadas, e o registro dessas descobertas tem valor metodológico
+próprio: indica modos de falha que dificilmente seriam antecipados por quem
+replicasse o trabalho.
+
+\section{Validade de Construto}
+\label{sec:validade-construto}
+
+Trata-se de saber se os instrumentos empregados medem, de fato, aquilo que se
+pretendia medir.
+
+\textbf{A referência de tradução é sintética.} Não existe tradução humana de
+referência para os quatro vídeos de teste. ASR-BLEU e WER foram calculados
+contra uma pseudo-referência construída por transcrição automática do áudio
+original seguida de tradução automática (Seção~\ref{subsec:protocolo-bleu}). Os
+valores absolutos incorporam, portanto, os erros do reconhecedor de fala e do
+tradutor que compõem a própria referência, e \textbf{não devem ser lidos como
+medida de qualidade de tradução em sentido estrito}. A comparação relativa entre
+as condições permanece válida, uma vez que ambas são avaliadas contra
+exatamente a mesma referência.
+
+\textbf{As métricas de sincronia não medem o componente que foi modificado.}
+LSE-D e LSE-C avaliam o alinhamento entre áudio e imagem no vídeo renderizado.
+Como a renderização é idêntica nas duas condições e a isocronia é garantida por
+construção (Seção~\ref{subsec:isocronia-real}), essas métricas são, por desenho,
+pouco sensíveis a intervenções no tradutor de unidades. Empregá-las para avaliar
+o efeito do ajuste fino é uma escolha herdada do plano original que a
+investigação da arquitetura veio a mostrar mal calibrada.
+
+\textbf{A perda de validação não mede generalização.} Com sobreposição integral
+entre as partições (Seção~\ref{sec:corpus}), essa métrica quantifica ajuste a
+exemplares já observados. Sua queda de $11{,}318$ para $8{,}380$ foi
+reportada, mas não sustenta inferência sobre desempenho em dados não vistos.
+
+\textbf{O instrumento perceptual é de exposição única e sem âncoras.} A escala
+Likert aplicada não foi acompanhada de estímulos de referência calibrados ---
+por exemplo, uma dublagem humana profissional como teto e uma saída
+deliberadamente degradada como piso --- de modo que as notas absolutas não são
+comparáveis a resultados de outros estudos, ainda que a metodologia MOS
+\cite{itu1996p800} tenha sido seguida em sua estrutura. Some-se a isso a
+ausência de condição de controle, já discutida.
+
+\textbf{Nenhuma métrica captura congruência emocional.} As quatro métricas
+objetivas são cegas à dimensão pior avaliada pelos participantes
+(Seção~\ref{sec:limitacoes-metricas}). Um sistema pode maximizá-las produzindo
+fala que ouvintes rejeitam.
+
+\textbf{A busca da revisão sistemática exigiu métricas como cláusula
+obrigatória.} Conforme registrado na Seção~\ref{sec:lacunas}, a \textit{string}
+de busca incluiu descritores de métricas de avaliação como termo obrigatório, o
+que pode ter excluído estudos com inovação arquitetural relevante que não as
+reportem.
+
+\section{Validade Interna}
+\label{sec:validade-interna}
+
+Trata-se de saber se as relações causais afirmadas resistem a explicações
+alternativas.
+
+\textbf{A primeira medição confundia três variáveis simultaneamente.} Uma
+avaliação preliminar comparou saídas produzidas em datas distintas, sob versões
+diferentes do código e com renderizadores diferentes, atribuindo ao
+\textit{checkpoint} uma diferença que poderia advir de qualquer das três fontes.
+O erro foi identificado por auditoria dos artefatos e a medição foi refeita sob
+controle adequado (Seção~\ref{sec:protocolo-avaliacao}). Registra-se aqui porque
+ilustra um risco estrutural em pipelines com múltiplos estágios pré-treinados: a
+diferença entre duas saídas só é atribuível ao componente de interesse se todo o
+restante for demonstravelmente idêntico, e ``demonstravelmente'' exige
+verificação, não memória.
+
+\textbf{Uma falha silenciosa produziu uma tabela inteira de resultados
+inválidos.} Na primeira execução das métricas de sincronia, a etapa de
+rastreamento facial abortou por dependência ausente. Como o laço de execução não
+verificava o código de saída de cada etapa, o passo seguinte prosseguiu e
+recuperou dados de uma execução anterior armazenados em diretório temporário sob
+os mesmos identificadores, devolvendo oito valores idênticos aos previamente
+medidos. Os números eram plausíveis e internamente consistentes; apenas a
+comparação com a medição anterior revelou a coincidência exata. A correção
+consistiu em verificar dependências antes da execução, limpar o diretório de
+trabalho a cada rodada e abortar explicitamente quando uma etapa não produz
+saída.
+
+\textbf{A partição treino/validação não é reproduzível.} O embaralhamento dos
+pares é feito sem semente fixa (Seção~\ref{sec:corpus}). A partição que produziu
+o \textit{checkpoint} avaliado não pode ser reconstruída a partir do código, e
+uma reexecução produziria, com altíssima probabilidade, um conjunto distinto.
+
+\textbf{Há vazamento integral entre as partições.} Os dois clipes que compõem a
+validação também estão no treinamento.
+
+\textbf{A supervisão é circular.} Os alvos foram gerados pelo mesmo
+\textit{checkpoint} que serviu de inicialização
+(Seção~\ref{subsec:causa-circularidade}).
+
+\textbf{Os estímulos do estudo perceptual e os das métricas objetivas são
+renderizações distintas.} Os primeiros usaram o renderizador nativo; os
+segundos, o renderizador por difusão. As notas de sincronia e os valores de
+LSE-D não são diretamente correlacionáveis.
+
+\textbf{O renderizador é estocástico.} Duas execuções sobre o mesmo áudio
+produzem quadros distintos e, consequentemente, medidas de sincronia distintas.
+Essa variabilidade foi quantificada e usada como piso de ruído
+(Seção~\ref{subsec:res-sincronia}), mas afeta qualquer medição de sincronia
+neste pipeline que não a leve em conta.
+
+\section{Validade Externa}
+\label{sec:validade-externa}
+
+Trata-se de saber a que população os resultados se estendem.
+
+\textbf{O corpus de treinamento representa um único gênero discursivo.} A coleta
+operou sobre uma \textbf{única expressão de busca fixa}, o que produziu um
+conjunto integralmente composto por monólogos declamados, com falante único e
+enquadramento frontal (Seção~\ref{sec:corpus}). Não se trata de viés incidental,
+mas de consequência direta e previsível do método de coleta. Nada do que foi
+observado se estende a fala espontânea, diálogo, múltiplos falantes em quadro ou
+variação de enquadramento.
+
+\textbf{O número de falantes distintos é mínimo.} Cinco clipes, provavelmente
+com menos de cinco falantes, alguns aparentemente do mesmo canal. Sotaques,
+faixas etárias e timbres não representados nesse conjunto são, por construção,
+não testados --- e há indício, vindo dos comentários abertos, de que o
+desempenho varia com a idade e a rouquidão do falante.
+
+\textbf{A avaliação abrange quatro vídeos e cerca de 109 segundos de fala.}
+Qualquer valor reportado nos Capítulos~\ref{cap:validacao-quantitativa}
+e~\ref{cap:validacao-qualitativa} caracteriza esta amostra, não o sistema em
+geral.
+
+\textbf{Apenas o par português--inglês foi testado.} O sistema aceita outros
+pares, nenhum dos quais foi avaliado.
+
+\textbf{A amostra do estudo perceptual é de conveniência.} Recrutada por
+divulgação direta, concentra-se na faixa de 25 a 34 anos (53,8\%), reúne apenas
+três falantes nativos de inglês e teve dois terços das avaliações realizadas em
+alto-falante de telefone celular. Os dois vieses mensurados --- condição de
+escuta e competência linguística --- operam na mesma direção, o que sustenta
+tratar as médias como limite superior da qualidade percebida
+(Seção~\ref{sec:vieses-amostra}).
+
+\textbf{Não há evidência sobre robustez a ruído.} Nenhuma condição adversa foi
+testada, conforme reconhecido na Seção~\ref{sec:prestacao-contas}.
+
+\section{Validade de Conclusão}
+\label{sec:validade-conclusao}
+
+Trata-se de saber se as inferências extraídas dos dados são estatisticamente
+sustentáveis.
+
+\textbf{Nenhum teste de significância foi aplicado, e a omissão é
+deliberada.} Com quatro vídeos por condição, qualquer teste teria potência
+desprezível, e reportá-lo transmitiria falsa impressão de rigor. Optou-se por
+apresentar valores brutos e explicitar a impossibilidade de inferência.
+
+\textbf{A trajetória de treinamento é conhecida em apenas dois pontos.} O
+experimento não foi registrado no servidor de rastreamento de métricas, e o
+arquivo de registro preservado cobre um fragmento de execução retomada. Entre as
+épocas 7 e 101 não há dado intermediário recuperável
+(Seção~\ref{sec:dinamica-treino}). Afirmações sobre a forma da curva ---
+inclusive sobre a ocorrência ou não de sobreajuste --- não são sustentáveis.
+
+\textbf{A conclusão de ausência de efeito repousa sobre identidade observada,
+não sobre teste estatístico.} Essa é, no entanto, uma base mais forte que a
+usual: transcrições idênticas palavra por palavra e, em metade da amostra, áudio
+idêntico bit a bit não são resultados que um teste de hipótese refinaria.
+
+\textbf{A comparação em sincronia é interpretada contra um piso de ruído
+estimado com dois pares.} A estimativa da variabilidade do renderizador
+($0{,}131$ e $0{,}223$ para LSE-D) baseia-se nos dois vídeos de áudio idêntico.
+É uma amostra mínima, e o piso real pode ser maior ou menor --- ainda que, para
+a conclusão extraída, apenas o limite inferior importe, e mesmo o menor dos dois
+valores supere a diferença média observada.
+
+\textbf{A análise do avaliador nativo mais severo apoia-se em um único
+respondente.} Como discutido na Seção~\ref{subsec:avaliador-qualificado}, dela
+se extrai apenas conteúdo diagnóstico verificável, não inferência sobre grupo
+--- inferência que os próprios dados refutariam, dada a dispersão entre os três
+nativos.
+
+\section{Ameaças de Infraestrutura e Execução}
+\label{sec:ameacas-infraestrutura}
+
+Esta categoria não integra a taxonomia clássica, mas em pesquisa cujo produto é
+um artefato computacional as condições de execução afetam materialmente o que
+pôde ser investigado.
+
+\textbf{Armazenamento compartilhado saturado.} O volume de trabalho operou em
+capacidade máxima durante todo o período, o que obrigou a usar memória
+compartilhada volátil como área de rascunho. Os dados binarizados de treinamento
+residiam nessa área e não sobreviveram, o que impede reconstruir a partição
+exata utilizada --- limitação que se soma à ausência de semente fixa.
+
+\textbf{Recurso computacional único e compartilhado.} Uma única unidade de
+processamento gráfico esteve disponível, em equipamento multiusuário. Isso
+condicionou o orçamento de experimentação e inviabilizou, na prática, varreduras
+de hiperparâmetros ou execuções repetidas para estimar variabilidade.
+
+\textbf{Fragilidade da coleta.} O acesso automatizado ao serviço de
+armazenamento depende de credencial que expira em prazo curto enquanto a
+aplicação permanece em estado de teste, o que interrompe execuções agendadas. O
+raspador depende de biblioteca de terceiros sujeita a quebra a cada alteração da
+plataforma de origem.
+
+\textbf{Defeitos conhecidos e não corrigidos.} Dois permanecem no código: um
+laço de processamento em lote que encerra após o primeiro item, e um envio
+duplicado de arquivos ao repositório remoto. Nenhum dos dois afetou os
+resultados reportados --- as inferências avaliadas foram executadas
+individualmente ---, mas ambos comprometem o uso dos utilitários correspondentes
+e estão registrados para correção.
+
+\section{Mitigações Adotadas}
+\label{sec:mitigacoes}
+
+Nem todas as ameaças acima admitiam mitigação dentro do escopo desta pesquisa.
+As que foram efetivamente tratadas são as seguintes.
+
+\begin{alineas}
+    \item A medição objetiva foi \textbf{refeita sob controle estrito}, com os
+    dois arms gerados sob o mesmo código e o mesmo renderizador, variando
+    exclusivamente o \textit{checkpoint}.
+
+    \item A identidade das saídas foi verificada por \textbf{comparação
+    criptográfica das faixas de áudio}, o que permitiu distinguir efeito real de
+    ruído de renderização e produziu, incidentalmente, o método de estimação do
+    piso de ruído.
+
+    \item O procedimento de sincronia foi instrumentado com \textbf{verificação
+    de dependências e limpeza obrigatória do diretório de trabalho}, eliminando
+    o modo de falha silenciosa descrito acima.
+
+    \item As legendas queimadas nos vídeos originais foram \textbf{ocultadas
+    antes da aplicação do estudo perceptual}, evitando que a leitura do texto
+    contaminasse os julgamentos de inteligibilidade e sincronia.
+
+    \item Os vieses da amostra perceptual foram \textbf{mensurados em vez de
+    presumidos}, por estratificação segundo condição de escuta e competência
+    linguística, o que permitiu qualificar as médias como limite superior.
+
+    \item Todas as figuras de dados são \textbf{geradas por \textit{script}
+    versionado} a partir dos arquivos brutos, eliminando transcrição manual de
+    valores entre a medição e o documento.
+\end{alineas}
+
+Permanecem sem mitigação, e constituem as limitações mais severas deste
+trabalho, a escala do corpus, o vazamento entre partições, a circularidade da
+supervisão e a ausência de qualquer avaliação em condições adversas. As três
+primeiras têm solução conhecida e delineada no Capítulo~\ref{cap:discussao}; a
+quarta exige desenho experimental que este trabalho não chegou a executar.

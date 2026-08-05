@@ -1,0 +1,241 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% PIPELINES DE MELHORIA DE MODELOS AUDIOVISUAIS DE TRADUÇÃO FALA-PARA-FALA
+% Dissertação de Mestrado — IPT / Computação Aplicada
+% Alexandre de Godoy Pereira
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[
+    12pt,
+    oneside,
+    a4paper,
+    chapter=TITLE,
+    section=TITLE,
+    english,
+    brazil
+]{abntex2}
+
+% ---------------------------------------------------------------------------
+% Pacotes básicos
+% ---------------------------------------------------------------------------
+\usepackage{lmodern}
+\usepackage{fontspec}          
+\usepackage{microtype}
+\usepackage{indentfirst}
+\usepackage{nomencl}
+\usepackage{color}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{newfloat}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{listings}
+\usepackage{pdfpages}
+\usepackage{csquotes}
+
+% ---------------------------------------------------------------------------
+% Fontes — o PDF original usa Arial no texto e Computer Modern na matemática
+% ---------------------------------------------------------------------------
+\setmainfont{Arial}[Ligatures=TeX]
+% \setmainfont{TeX Gyre Heros}[Ligatures=TeX]
+\setmonofont{Latin Modern Mono}
+
+% ---------------------------------------------------------------------------
+% Bibliografia — biblatex-abnt + biber
+% ---------------------------------------------------------------------------
+\usepackage[
+    backend=biber,
+    style=abnt,
+    repeatfields=true,
+    giveninits=false,
+    extrayear=true,
+    sorting=nyt,
+    backref=true
+]{biblatex}
+\addbibresource{referencias.bib}
+
+\DeclareBibliographyCategory{complementar}
+\newcommand{\complementar}[1]{\addtocategory{complementar}{#1}}
+
+% ---------------------------------------------------------------------------
+% Ambiente flutuante "Quadro" (ABNT distingue Quadro de Tabela)
+% ---------------------------------------------------------------------------
+\DeclareFloatingEnvironment[
+    fileext=loq,
+    listname={Lista de Quadros},
+    name=Quadro,
+    placement=htbp,
+    within=none
+]{quadro}
+\newcommand{\listadequadros}{%
+    \pdfbookmark[0]{Lista de Quadros}{loq}%
+    \listofquadros
+}
+
+% ---------------------------------------------------------------------------
+% Fonte das ilustrações ("Fonte: Elaborado pelo autor.")
+% ---------------------------------------------------------------------------
+\renewcommand{\fonte}[1]{%
+    \begin{center}
+        \footnotesize Fonte: #1
+    \end{center}%
+}
+\newcommand{\fonteautor}{\fonte{Elaborado pelo autor.}}
+
+% ---------------------------------------------------------------------------
+% Listagens de código
+% ---------------------------------------------------------------------------
+\renewcommand{\lstlistingname}{Listing}
+\renewcommand{\lstlistlistingname}{Lista de Listings}
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    numbers=left,
+    numberstyle=\tiny,
+    numbersep=8pt,
+    breaklines=true,
+    showstringspaces=false,
+    frame=none,
+    captionpos=b,
+    extendedchars=true,
+    inputencoding=utf8,
+    literate=%
+        {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+        {ã}{{\~a}}1 {õ}{{\~o}}1 {â}{{\^a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1
+        {ç}{{\c c}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1
+        {Ú}{{\'U}}1 {Ã}{{\~A}}1 {Õ}{{\~O}}1 {Ç}{{\c C}}1
+}
+\AtBeginDocument{\counterwithin{lstlisting}{chapter}}
+
+% ---------------------------------------------------------------------------
+% Caixas de destaque (Questão de Pesquisa / Hipótese)
+% Retângulo com quebra de página permitida, via mdframed.
+% ---------------------------------------------------------------------------
+\usepackage[framemethod=default]{mdframed}
+\mdfdefinestyle{destaquestyle}{
+    linewidth=0.5pt,
+    linecolor=black,
+    backgroundcolor=white,
+    innertopmargin=10pt,
+    innerbottommargin=10pt,
+    innerleftmargin=12pt,
+    innerrightmargin=12pt,
+    skipabove=\baselineskip,
+    skipbelow=\baselineskip,
+    leftmargin=0.04\textwidth,
+    rightmargin=0.04\textwidth
+}
+\newenvironment{destaque}
+    {\begin{mdframed}[style=destaquestyle]\setlength{\parskip}{6pt}}
+    {\end{mdframed}}
+
+% ---------------------------------------------------------------------------
+% Metadados / dados da capa e folha de rosto
+% ---------------------------------------------------------------------------
+\input{elementos/dados}
+
+% ---------------------------------------------------------------------------
+% Hyperref (carregar por último)
+% ---------------------------------------------------------------------------
+\definecolor{blue}{RGB}{41,5,195}
+\makeatletter
+\hypersetup{
+    pdftitle={\@title},
+    pdfauthor={\@author},
+    pdfsubject={\imprimirpreambulo},
+    pdfcreator={Template IPT},
+    pdfproducer={Template IPT},
+    pdfkeywords={Dublagem Automática}{Isocronia}{AV-S2ST}{Fusão Multimodal}%
+                {Transferência de Aprendizado}{Conformer},
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    filecolor=black,
+    urlcolor=blue,
+    bookmarksdepth=4
+}
+\makeatother
+
+\setlength{\parindent}{1.3cm}
+\setlength{\parskip}{0.2cm}
+\makeindex
+
+% ===========================================================================
+\begin{document}
+
+\selectlanguage{brazil}
+\frenchspacing
+
+% ---------------- ELEMENTOS PRÉ-TEXTUAIS ----------------
+\pretextual
+
+\input{elementos/capa}
+\input{elementos/folha-aprovacao}
+\input{elementos/folha-rosto}
+\input{elementos/ficha-catalografica}
+
+\input{elementos/agradecimentos}
+
+\input{elementos/resumo}
+\input{elementos/abstract}
+
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+
+\listadequadros
+\cleardoublepage
+
+
+\input{elementos/abreviaturas}
+
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\cleardoublepage
+
+% ---------------- ELEMENTOS TEXTUAIS ----------------
+\textual
+
+\include{capitulos/01-introducao}
+\include{capitulos/02-revisao-sistematica}
+\include{capitulos/03-fundamentacao-teorica}
+\include{capitulos/04-pipeline-arquitetura}
+\include{capitulos/05-validacao-quantitativa}
+\include{capitulos/06-validacao-qualitativa}
+\include{capitulos/07-discussao}
+\include{capitulos/08-ameacas-validade}
+\include{capitulos/09-conclusao}
+
+% ---------------------------------------------------------------------------
+% Arquivos preservados no repositório mas NÃO incluídos nesta versão:
+%   capitulos/05-resultados-preliminares.tex
+%   capitulos/06-plano-de-trabalho.tex
+% ---------------------------------------------------------------------------
+
+% ---------------- ELEMENTOS PÓS-TEXTUAIS ----------------
+\postextual
+
+\complementar{stal2006}
+\nocite{stal2006}
+
+\printbibliography[
+    title={REFERÊNCIAS},
+    heading=bibintoc,
+    notcategory=complementar
+]
+
+\printbibliography[
+    title={BIBLIOGRAFIA COMPLEMENTAR},
+    heading=bibintoc,
+    category=complementar
+]
+
+\begin{apendicesenv}
+    \include{apendices/apendice-a}
+    \include{apendices/apendice-b}
+    \include{apendices/apendice-c}
+\end{apendicesenv}
+
+\end{document}

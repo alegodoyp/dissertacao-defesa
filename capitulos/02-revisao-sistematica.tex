@@ -1,0 +1,451 @@
+\chapter{Revisão Sistemática da Literatura}
+\label{cap:revisao}
+
+A fundamentação científica desta pesquisa se baseia em uma Revisão Sistemática
+da Literatura (RSL) conduzida com rigor metodológico. Este esforço analítico,
+realizado pelo autor, culminou na produção do artigo intitulado ''A Systematic
+Review on Audio-Visual Speech-To-Speech Translation Models''
+\cite{pereira2026rsl}, já aceito para publicação na Sociedade Brasileira de
+Computação (SBC).
+
+O objetivo desta RSL foi mapear a evolução do estado da arte de processamento de
+fala, evidenciando a transição de paradigmas dos modelos estatísticos e em
+cascata para arquiteturas neurais profundas e multimodais.
+
+Neste capítulo, detalha-se o protocolo de pesquisa adotado, incluindo as
+estratégias de busca e critérios de seleção, seguido por uma síntese dos
+trabalhos que justificam as escolhas arquiteturais e definem as fronteiras do
+conhecimento exploradas nesta dissertação.
+
+\section{Planejamento e Protocolo da Revisão}
+\label{sec:protocolo-rsl}
+
+A estrutura desta RSL obedeceu a um protocolo formal de pesquisa, fundamentado
+nas diretrizes de \textcite{kitchenham2007guidelines} para revisões sistemáticas
+e operacionalizado com o apoio da ferramenta Parsifal, desenhado para garantir a
+reprodutibilidade do processo e a mitigação de vieses de seleção. O escopo da
+investigação centrou-se na análise crítica de modelos de Tradução Audiovisual
+Fala-para-Fala (\textit{Audio-Visual Speech-to-Speech Translation} -- AV-S2ST),
+com o objetivo de compreender como arquiteturas contemporâneas orquestram a
+fusão de modalidades para superar as limitações dos sistemas unimodais.
+
+A análise priorizou a identificação de mecanismos arquiteturais que otimizam
+simultaneamente a precisão semântica da tradução, a robustez em ambientes
+acústicos adversos e, fundamentalmente, a isocronia --- o alinhamento temporal
+preciso entre a fala sintetizada e os movimentos articulatórios.
+
+\section{Questão de Pesquisa e Estratégia PICO}
+\label{sec:pico}
+
+A questão central de pesquisa da RSL, formulada para endereçar o objetivo
+específico primeiro:
+
+\begin{destaque}
+\textbf{Questão de Pesquisa}: Como é possível assegurar a isocronia visual e a
+naturalidade prosódica na dublagem automática para a língua portuguesa, em
+cenários de escassez de dados pareados (\textit{low-resource}), através da
+integração multimodal em arquiteturas neurais Ponta-a-Ponta
+(\textit{End-to-End})?
+\end{destaque}
+
+Para operacionalizar a resposta a esta pergunta, adotou-se a estrutura PICO
+(\textit{Population, Intervention, Comparison, Outcome}), definindo o escopo
+experimental da seguinte forma:
+
+\begin{description}
+    \item[População (P):] Conteúdos audiovisuais não estruturados, provenientes
+    de plataformas dinâmicas (YouTube, TikTok), caracterizados por fala
+    espontânea, variabilidade acústica e ausência de roteiro prévio, que
+    necessitam de dublagem automática para o Português Brasileiro.
+
+    \item[Intervenção (I):] Implementação de uma arquitetura Ponta-a-Ponta
+    (\textit{End-to-End}) híbrida (Conformer-Transformer) baseada em
+    representações discretas aprendidas via Aprendizado Autossupervisionado
+    (\textit{Self-Supervised Learning}) (AV-HuBERT), destacando-se o uso de
+    Fusão Multimodal Precoce e a Transferência de Aprendizado com ajuste fino
+    sobre dados pseudo-pareados para adaptar o conhecimento de alinhamento
+    temporal ao português.
+
+    \item[Comparação (C):] O desempenho do modelo proposto será confrontado com
+    duas classes de \textit{baselines}: sistemas tradicionais em cascata
+    (ASR~$\rightarrow$~MT~$\rightarrow$~TTS), que representam o padrão da
+    indústria mas sofrem de cegueira visual, e modelos \textit{End-to-End}
+    unimodais (apenas áudio), utilizados para isolar e quantificar o ganho
+    trazido especificamente pelo componente visual.
+
+    \item[Resultados (O):] Buscam-se obter três resultados principais: uma
+    redução estatisticamente significativa no erro de sincronia labial
+    (Isocronia), medido via LSE-D; a manutenção da fidelidade semântica
+    (Qualidade de Tradução) medida via BLEU em comparação aos
+    \textit{baselines}; e uma aprovação superior em testes subjetivos de
+    naturalidade e sincronia (Percepção Humana), avaliada através do
+    \textit{Mean Opinion Score} (MOS).
+\end{description}
+
+\subsection{Fontes de Informação e Estratégia de Busca}
+\label{subsec:fontes}
+
+O levantamento bibliográfico foi operacionalizado através de consultas a quatro
+bases de indexação científica de referência nas áreas de Ciência da Computação e
+Engenharia de Sinais: ACM Digital Library, Elsevier ScienceDirect, IEEE Xplore e
+ArXiv (para acesso a \textit{preprints} de ponta).
+
+Reconhece-se como limitação do protocolo a não inclusão da base Scopus, de
+cobertura mais ampla; priorizaram-se bases de escopo específico em Computação e
+Engenharia de Sinais. Quanto ao repositório ArXiv, adotou-se o cuidado de
+verificar, sempre que possível, se os \textit{preprints} selecionados foram
+posteriormente publicados em veículos revisados por pares, assegurando a
+maturidade das evidências utilizadas.
+
+O horizonte temporal da pesquisa foi deliberadamente restrito ao intervalo de
+2019 a 2025. Este recorte justifica-se pela necessidade de capturar o estado da
+arte pós-revolução dos \textit{Transformers}, período marcado pela consolidação
+das arquiteturas baseadas em atenção e pela ascensão do Aprendizado
+Autossupervisionado (\textit{Self-Supervised Learning}) (SSL) em processamento
+de fala.
+
+A formulação da consulta de busca seguiu uma lógica de interseção de conjuntos,
+combinando descritores da tarefa, da arquitetura e das restrições de domínio
+através de operadores booleanos, conforme estruturado na
+Figura~\ref{fig:string-busca}.
+
+\begin{figure}[htb]
+    \caption{\label{fig:string-busca}Palavras-chave e String de Busca}
+    \begin{center}
+        \includegraphics[width=0.75\textwidth]{figuras/fig01_string_busca.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\subsection{Critérios de Seleção e Filtragem}
+\label{subsec:criterios}
+
+A partir de um corpus inicial de 180 publicações, implementou-se um protocolo de
+triagem em múltiplos estágios (análise de Título, Resumo e Texto Completo). Este
+processo de filtragem em funil teve como objetivo assegurar a máxima aderência
+ao escopo da pesquisa, aplicando-se critérios rigorosos de elegibilidade,
+conforme o funil ilustrado na Figura~\ref{fig:selecao-artigos}.
+
+\begin{figure}[htb]
+    \caption{\label{fig:selecao-artigos}Seleção de Artigos}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{figuras/fig02_selecao_artigos.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\subsubsection{Critérios de Inclusão (IC):}
+\label{subsubsec:inclusao}
+
+Foram selecionados para análise profunda os trabalhos que atendiam às seguintes
+condições:
+
+\begin{alineas}
+    \item \textbf{IC1}: Proposição de inovações arquiteturais ou metodológicas
+    para modelos \textit{End-to-End} de AV-S2ST.
+    \item \textbf{IC2}: Investigação explícita de mecanismos de fusão
+    audiovisual e seu impacto na qualidade prosódica e temporal.
+    \item \textbf{IC3}: Abordagem de desafios inerentes à tradução multilíngue,
+    com ênfase em estratégias de transferência de aprendizado
+    (\textit{Zero-Shot}).
+    \item \textbf{IC4}: Proposição ou validação de métricas objetivas dedicadas
+    à mensuração de sincronia (como LSE-D e LSE-C).
+\end{alineas}
+
+\subsubsection{Critérios de Exclusão (EC):}
+\label{subsubsec:exclusao}
+
+Em contrapartida, foram descartados os estudos que:
+
+\begin{alineas}
+    \item \textbf{EC1}: Limitavam-se a subtarefas isoladas (apenas ASR ou TTS)
+    sem integrar o fluxo completo de tradução.
+    \item \textbf{EC2}: Operavam exclusivamente na modalidade unimodal (apenas
+    áudio), negligenciando o sinal visual como fonte de informação.
+    \item \textbf{EC3}: Careciam de validação experimental quantitativa ou
+    comparação com \textit{baselines} estabelecidos.
+\end{alineas}
+
+A aplicação sistemática destes critérios resultou na seleção final de 9 estudos
+primários de alta relevância. Este conjunto constitui o núcleo analítico da
+revisão, fornecendo as evidências empíricas e teóricas que fundamentam a
+arquitetura desenvolvida nesta dissertação.
+
+\subsubsection{Extração e Análise de Dados:}
+\label{subsubsec:extracao}
+
+Dos nove estudos selecionados para leitura integral, extraíram-se de forma
+padronizada os seguintes itens: técnicas arquiteturais empregadas,
+\textit{datasets} utilizados, métricas de avaliação, resultados quantitativos
+reportados, desafios endereçados e limitações declaradas. A síntese seguiu uma
+estratégia de análise temática, agrupando os achados por eixos recorrentes
+(arquiteturas \textit{End-to-End}, fusão multimodal, isocronia, escassez de
+recursos e robustez a ruído). O detalhamento completo da seleção --- com os
+estudos avaliados em cada etapa e os critérios de inclusão/exclusão a eles
+aplicados --- consta do Apêndice~\ref{ape:selecao-estudos}.
+
+\section{Síntese dos Estudos e Estado da Arte}
+\label{sec:sintese}
+
+A análise dos trabalhos selecionados permitiu a identificação de padrões
+convergentes e lacunas tecnológicas críticas. O estado da arte em AV-S2ST pode
+ser categorizado em três eixos de inovação que fundamentam a arquitetura
+proposta: a consolidação dos modelos diretos (\textit{End-to-End}), a integração
+profunda de modalidades para robustez, e a emergência de métricas focadas na
+experiência do usuário.
+
+A seguir, discute-se como cada um desses eixos contribui para a superação das
+limitações impostas pelos sistemas tradicionais.
+
+\subsection{Transição para Arquiteturas End-to-End e Fusão Multimodal}
+\label{subsec:transicao-e2e}
+
+A literatura aponta para um declínio acentuado no uso de sistemas em cascata. O
+consenso acadêmico é que a fragmentação do pipeline
+(ASR~$\rightarrow$~MT~$\rightarrow$~TTS) introduz latência inaceitável e
+amplifica erros de propagação \cite{jia2019direct}, onde falhas no
+reconhecimento de fala corrompem irremediavelmente a síntese subsequente
+\cite{sperber2020survey}. Em contraste, arquiteturas unificadas demonstraram
+superioridade na modelagem de dependências complexas, preservando a
+paralinguística e a entonação original \cite{jia2022translatotron2}.
+
+A Figura~\ref{fig:cascata-e2e} contrasta os dois paradigmas. No fluxo em cascata
+(superior), o sinal percorre módulos independentes --- ASR, MT e TTS ---, e cada
+fronteira entre módulos introduz dois problemas: a propagação de erros, em que
+uma falha de reconhecimento contamina irreversivelmente a síntese, e a cegueira
+modal, pois o módulo de síntese opera apenas sobre texto, sem acesso ao vídeo
+original. O resultado é uma fala correta em conteúdo, porém temporalmente
+desalinhada. No fluxo Ponta-a-Ponta proposto (inferior), um único modelo recebe
+conjuntamente áudio e vídeo e gera a fala traduzida sob uma restrição explícita
+de isocronia, representada pela realimentação do alinhamento temporal. A
+operacionalização concreta dessa arquitetura --- a fusão multimodal precoce, o
+\textit{backbone} Conformer e a função de perda híbrida que materializa a
+restrição de isocronia --- é detalhada no Capítulo~\ref{cap:pipeline}.
+
+Estudos seminais, como o AV2AV proposto por \textcite{choi2024av2av},
+estabelecem que o aprendizado de representações conjuntas --- onde áudio e vídeo
+são tratados como sinais complementares e não isolados --- é determinante para a
+qualidade final. Nesse paradigma, o modelo aprende a correlacionar a dinâmica
+labial com a fonética diretamente no espaço latente, sem a necessidade de texto
+intermediário.
+
+A robustez dessa abordagem é quantitativamente validada por
+\textcite{huang2023avtranspeech} no modelo AV-TranSpeech. Os autores
+demonstraram que a incorporação de pistas visuais, por meio de técnicas de
+destilação cruzada (\textit{Cross-Modal Distillation}), resultou em um
+incremento de até $+7$ pontos na métrica BLEU em cenários ruidosos. Isso
+corrobora a hipótese de que a visão atua como um mecanismo de redundância e
+desambiguação fonética quando o canal auditivo está degradado.
+
+\begin{figure}[htb]
+    \caption{\label{fig:cascata-e2e}Comparativo de Paradigmas de Arquitetura:
+    Cascata vs.\ Ponta-a-Ponta}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{figuras/fig03_cascata_vs_e2e.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\subsection{Isocronia e Alinhamento Temporal}
+\label{subsec:isocronia-rsl}
+
+Um dos avanços mais significativos identificados na revisão foi a redefinição do
+tratamento da isocronia. Historicamente, o sincronismo labial era obtido através
+de técnicas artificiais de pós-processamento (como \textit{time-stretching})
+\cite{federico2020dubbing}, que frequentemente distorciam a naturalidade da fala
+e introduziam artefatos metálicos. A literatura recente aponta para uma
+integração da isocronia diretamente na função de otimização do modelo, forçando
+a rede a aprender o alinhamento temporal durante o treinamento
+\cite{goncalves2025lipsync,cheng2024transface,pal2023isochronous}.
+
+Dois trabalhos destacam-se como fundamentais para essa mudança de abordagem:
+
+\begin{alineas}
+    \item \textbf{Controle via Unidades Discretas}: O modelo TransFace
+    \cite{cheng2024transface} introduziu o conceito de síntese baseada em
+    unidades discretas acoplada a um \textit{Bounded Duration Predictor}. Ao
+    prever a duração exata de cada fonema com base nas restrições visuais do
+    vídeo, o modelo força o ritmo da fala gerada a coincidir matematicamente com
+    a abertura bucal, eliminando a necessidade de ajustes temporais externos.
+
+    \item \textbf{Otimização via Função de Perda}: Inovando na supervisão do
+    treinamento, \textcite{goncalves2025lipsync} propuseram a
+    \textit{Lip-Sync Loss}. Essa técnica incorpora o erro de sincronia (medido
+    por uma rede discriminadora auxiliar) diretamente na função de custo global.
+    Os resultados empíricos demonstraram uma redução de 9,2\% no erro de
+    distância labial (LSE-D), comprovando que é possível ensinar a rede neural a
+    priorizar o alinhamento temporal sem degradar a qualidade semântica da
+    tradução.
+\end{alineas}
+
+\subsection{Aprendizado para Línguas com Escassez de Recursos}
+\label{subsec:low-resource-rsl}
+
+A aplicação de modelos de IA generativa para a língua portuguesa enfrenta um
+gargalo: a inexistência de grandes \textit{corpora} públicos que alinhem, com
+precisão de milissegundos, o vídeo original com áudios dublados profissionalmente
+\cite{casanova2020coraa,ardila2020commonvoice,quintanilha2020dataset}. Diante
+dessa escassez de recursos, a literatura aponta a transferência de aprendizado
+(\textit{Transfer Learning}) como a via mais promissora
+\cite{han2024xlavsr,inaguma2019multilingual,cattoni2021mustc,kano2020e2e}.
+
+O modelo XLAVS-R estabeleceu um precedente ao demonstrar a eficácia do
+\textit{Cross-Lingual Zero-Shot Transfer} \cite{han2024xlavsr}. Os autores
+comprovaram que é possível treinar modelos massivos utilizando dados de áudio em
+centenas de idiomas para aprender representações linguísticas universais,
+transferindo posteriormente o conhecimento de alinhamento visual aprendido em
+línguas ricas (como o Inglês) para línguas alvo, sem necessidade de treinamento
+direto nestas últimas.
+
+Complementarmente, \textcite{dong2022pseudo} validaram a técnica de
+\textit{Pseudo-Labeling} como mecanismo essencial de aumento de dados. Ao
+utilizar sistemas de reconhecimento automático de fala (\textit{Automatic Speech
+Recognition} -- ASR) de alta precisão para gerar transcrições sintéticas para
+vídeos não rotulados (''\textit{in the wild}''), torna-se possível treinar
+modelos em larga escala sem o custo proibitivo da anotação manual. Esta
+estratégia de supervisão fraca é adotada no pipeline de dados desta dissertação
+para viabilizar o treinamento na Língua Portuguesa.
+
+O Quadro~\ref{quad:estudos-primarios} sintetiza os nove estudos primários da RSL
+e a influência de cada um sobre o pipeline proposto. O
+Quadro~\ref{quad:resultados-primarios} complementa essa visão com os principais
+resultados quantitativos reportados por cada trabalho.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:estudos-primarios}Estudos primários da RSL e sua
+    influência sobre o pipeline proposto.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{3.2cm}p{4.6cm}p{4.6cm}@{}}
+        \toprule
+        \textbf{Estudo (Modelo)} & \textbf{Contribuição principal} &
+        \textbf{Influência nesta dissertação} \\
+        \midrule
+        Choi et al.\ (2024) --- AV2AV &
+        Tradução direta unidade-a-unidade; representação audiovisual unificada;
+        \textit{modality dropout}. &
+        Arquitetura neural (Cap.~\ref{cap:pipeline}): adoção da \textit{Early
+        Fusion} e das unidades discretas. \\
+        \addlinespace
+        Huang et al.\ (2023) --- AV-TranSpeech &
+        Robustez a ruído via destilação cruzada; eficiência com \textit{clips}
+        curtos. &
+        Engenharia de dados (Cap.~\ref{cap:pipeline}): recorte de vídeos
+        $\leq 60$s; justificativa de robustez. \\
+        \addlinespace
+        Cheng et al.\ (2024) --- TransFace &
+        Síntese por unidades discretas; \textit{Bounded Duration Predictor} para
+        isometria. &
+        Fundamentação (Cap.~\ref{cap:fundamentacao}): unidades discretas e
+        controle de duração. \\
+        \addlinespace
+        Goncalves et al.\ (2025) --- Lip-Sync Loss &
+        Função de perda de sincronia labial (baseada em SyncNet) acoplada ao
+        preditor de duração. &
+        Função de perda (Cap.~\ref{cap:pipeline}): motivação para integrar a
+        isocronia ao custo de treino. \\
+        \addlinespace
+        Han et al.\ (2024) --- XLAVS-R &
+        Representações audiovisuais translinguísticas; pré-treino massivo em
+        áudio com injeção visual. &
+        Fundamentação (Cap.~\ref{cap:fundamentacao}): base para a transferência
+        de aprendizado. \\
+        \addlinespace
+        Cheng et al.\ (2023) --- MixSpeech &
+        \textit{Stream mixup} audiovisual com aprendizado curricular. &
+        Mascaramento adaptativo (Cap.~\ref{cap:pipeline}): aumento de dados
+        \textit{cross-modal}. \\
+        \addlinespace
+        Dong et al.\ (2022) &
+        Pseudo-rotulagem para ampliar dados de S2ST direto. &
+        Geração automática de alvos por auto-destilação
+        (Cap.~\ref{cap:pipeline}). \\
+        \addlinespace
+        Di Gangi et al.\ (2019) &
+        Tradução de fala multilíngue \textit{End-to-End}; condicionamento de
+        idioma. &
+        Contexto de tradução multilíngue (Cap.~\ref{cap:revisao}). \\
+        \addlinespace
+        Inaguma et al.\ (2019) &
+        Arquiteturas compartilhadas para tradução de fala multilíngue. &
+        Contexto de tradução multilíngue (Cap.~\ref{cap:revisao}). \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\begin{quadro}[htb]
+    \caption{\label{quad:resultados-primarios}Principais resultados reportados
+    pelos estudos primários da RSL.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{3.4cm}p{3.4cm}p{5.4cm}@{}}
+        \toprule
+        \textbf{Estudo} & \textbf{Datasets principais} &
+        \textbf{Resultados-chave reportados} \\
+        \midrule
+        AV2AV (Choi et al., 2024) & LRS3, MuAViC, VoxCeleb2 &
+        26,57 BLEU (Es-En) em MuAViC; melhora de sincronia na renderização
+        audiovisual. \\
+        \addlinespace
+        AV-TranSpeech (Huang et al., 2023) & LRS3-T, CVSS-C &
+        45,2 BLEU (En-Es, áudio limpo); ganho expressivo sob ruído frente a
+        modelos só de áudio. \\
+        \addlinespace
+        TransFace (Cheng et al., 2024) & LRS2, LRS3-T &
+        61,93 BLEU (Es-En); 100\% de conformidade de duração com o
+        \textit{Bounded Duration Predictor}. \\
+        \addlinespace
+        Lip-Sync Loss (Goncalves et al., 2025) & LRS3 &
+        Redução de 9,2\% no LSE-D, sem degradar a qualidade da tradução. \\
+        \addlinespace
+        XLAVS-R (Han et al., 2024) & MuAViC, FLEURS &
+        Redução de WER de até 18,5\% e ganho de até 4,7 BLEU em condições
+        ruidosas. \\
+        \addlinespace
+        MixSpeech (Cheng et al., 2023) & AVMuST-TED, LRS2/3 &
+        Ganho de $+1{,}4$ a $+4{,}2$ BLEU em cenários ruidosos. \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\section{Lacunas Identificadas e Conclusão da Revisão}
+\label{sec:lacunas}
+
+A execução desta Revisão Sistemática permitiu mapear com clareza as fronteiras
+do conhecimento em tradução audiovisual. Embora a literatura recente apresente
+avanços notáveis --- seja na robustez acústica proporcionada pela fusão
+multimodal, seja na imposição de isocronia via funções de perda dedicadas ---,
+identifica-se uma lacuna significativa na interseção desses domínios quando
+aplicados a línguas com escassez de recursos.
+
+Embora avanços significativos tenham sido feitos em modelos unificados de
+AV-S2ST \cite{choi2024av2av,han2024xlavsr}, a literatura carece de uma solução
+integrada que aborde simultaneamente o desafio triplo de:
+
+\begin{enumerate}
+    \item adaptar a tradução audiovisual para o Português Brasileiro em regime
+    de baixos recursos (\textit{low-resource}),
+    \item garantir a sincronização labial (isocronia) sem dados de treinamento
+    pareados nativos e
+    \item operar de forma robusta sobre dados de vídeos não rotulados
+    (''\textit{in the wild}''), caracterizados por alta variabilidade acústica e
+    visual.
+\end{enumerate}
+
+Esta dissertação posiciona-se estrategicamente para preencher essa lacuna. A
+arquitetura desenvolvida integra a robustez de representações aprendidas via
+Aprendizado Autossupervisionado Multimodal (SSL) (AV-HuBERT) com a precisão
+temporal de técnicas de alinhamento forçado via unidades discretas. Essa
+combinação, conforme sugerido pelas tendências observadas, constitui a resposta
+de engenharia mais promissora para viabilizar a dublagem automática de alta
+fidelidade no contexto brasileiro.
+
+Reconhece-se como ameaça à validade de construto a composição da \textit{string}
+de busca, que incluiu descritores de métricas de avaliação (BLEU, WER, LSE-D,
+LSE-C, MOS) como cláusula obrigatória. Embora tenha aumentado a precisão dos
+resultados, essa exigência pode ter excluído estudos relevantes que proponham
+inovações arquiteturais sem reportar essas métricas específicas. Como mitigação
+parcial, a triagem por título e resumo foi conduzida de forma deliberadamente
+inclusiva nas etapas iniciais do funil.

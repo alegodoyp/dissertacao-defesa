@@ -1,0 +1,41 @@
+% ---------------------------------------------------------------------------
+% ABSTRACT
+% ---------------------------------------------------------------------------
+\begin{resumo}[Abstract]
+\begin{otherlanguage*}{english}
+
+\begin{center}
+    \textbf{\imprimirtituloestrangeiro}
+\end{center}
+
+The demand for multilingual audiovisual content is growing exponentially, yet
+traditional automatic dubbing systems, based on cascaded architectures, fail to
+preserve lip synchronization (isochrony) and prosodic naturalness. This
+dissertation investigates the adaptation of an End-to-End Audio-Visual
+Speech-to-Speech Translation (AV-S2ST) architecture to Brazilian Portuguese,
+under a low-resource scenario of scarce paired data. Given the absence of a
+native parallel audio-visual corpus, a data engineering pipeline was developed
+to collect and normalize ``in the wild'' videos and to build a pseudo-parallel
+corpus by self-distillation, that is, by using the pre-trained model's own
+outputs as training targets. On top of this corpus, weakly supervised
+fine-tuning was applied to the pipeline's discrete unit translator, starting
+from pre-trained self-supervised representations (AV-HuBERT). The evaluation
+triangulates objective translation metrics (ASR-BLEU and WER, computed against a
+pseudo-reference) and lip-synchrony metrics (LSE-D and LSE-C, via SyncNet) with
+a subjective human perception test (MOS). Results indicate that fine-tuning,
+although it lowers the validation loss, does not change translation quality: both
+conditions yield identical transcriptions across the four evaluated videos, and
+in half of them the generated audio is bit-identical. The observed difference in
+lip synchrony falls below the renderer's own noise floor. It is concluded that,
+under the conditions evaluated, self-distillation over a small-scale corpus is
+not an effective adaptation route for the Portuguese--English pair: the outcome
+is attributable to the small number of gradient updates and to the ceiling
+imposed by circular target generation, rather than to any incompatibility
+between the architecture and the target language. The initial hypothesis is
+therefore not refuted, but remains untested, with the conditions required for
+such a test identified and quantified.
+
+\textbf{Keywords}: Automated Dubbing; Isochrony; AV-S2ST; Multimodal Fusion;
+Transfer Learning; Self-Distillation.
+\end{otherlanguage*}
+\end{resumo}

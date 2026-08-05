@@ -1,0 +1,244 @@
+\chapter{Pacote de Reprodutibilidade}
+\label{ape:reprodutibilidade}
+
+Este apêndice reúne as informações necessárias para que um terceiro reproduza os
+experimentos reportados nos Capítulos~\ref{cap:validacao-quantitativa}
+e~\ref{cap:validacao-qualitativa}. Todas as versões e valores aqui indicados
+foram verificados no ambiente de execução real, e não estimados a partir de
+documentação.
+
+Registre-se de saída uma limitação que este apêndice não pode contornar: o
+conjunto de dados binarizado efetivamente utilizado no treinamento residia em
+área de memória volátil e não foi preservado
+(Seção~\ref{sec:ameacas-infraestrutura}). Somada à ausência de semente fixa no
+embaralhamento, essa perda implica que a \textbf{partição exata} de treinamento
+e validação não é reconstruível. O que se reproduz por meio destas instruções é
+o \textbf{procedimento}, não a execução idêntica.
+
+\section{Requisitos de Ambiente}
+\label{sec:ape-requisitos}
+
+\begin{quadro}[htb]
+    \caption{\label{quad:ape-ambiente}Ambiente de execução verificado.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{3.6cm}p{8.6cm}@{}}
+        \toprule
+        \textbf{Componente} & \textbf{Versão / especificação} \\
+        \midrule
+        GPU & NVIDIA L40S, 44,4\,GB de memória, \textit{compute capability} 8.9 \\
+        Python & 3.10.20 \\
+        PyTorch & 2.7.1, compilação CUDA 11.8 \\
+        \textit{framework} de treino & fairseq, repositório oficial (não
+        \textit{fork}), \textit{commit} \texttt{3d262bb} \\
+        Armazenamento & $\geq 15$\,GB para os \textit{checkpoints}, mais área de
+        trabalho para dados intermediários \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\section{Instalação}
+\label{sec:ape-instalacao}
+
+\begin{lstlisting}[language=bash, caption={Instalação do ambiente},
+                   label={lst:ape-instalacao}]
+git clone <repositorio> av2av && cd av2av
+git submodule update --init
+pip install -e ./fairseq
+pip install -r requirements.txt
+\end{lstlisting}
+
+O arquivo de dependências do repositório está \textbf{incompleto}. Os pacotes
+abaixo são importados diretamente pelo código e precisam ser instalados à parte;
+sua ausência provoca falha apenas em tempo de execução, e não na instalação:
+
+\begin{lstlisting}[language=bash, caption={Dependências ausentes do arquivo de
+requisitos}, label={lst:ape-deps}]
+pip install imageio imageio-ffmpeg face-alignment tqdm \
+  google-api-python-client google-auth google-auth-oauthlib \
+  google-auth-httplib2
+\end{lstlisting}
+
+A renderização facial em resolução ampliada, empregada na avaliação objetiva,
+exige \textbf{ambiente virtual separado e dedicado}, em razão de conflito de
+versões de PyTorch e OpenCV com o ambiente principal. O mesmo vale para o
+cálculo das métricas de sincronia labial, cujo pacote de rastreamento facial
+requer, adicionalmente, o módulo de detecção de cortes de cena --- ausência que,
+durante esta pesquisa, produziu uma falha silenciosa documentada na
+Seção~\ref{sec:validade-interna}.
+
+\section{Variável de Ambiente Obrigatória}
+\label{sec:ape-variavel}
+
+\begin{lstlisting}[language=bash, caption={Variável obrigatória},
+                   label={lst:ape-env}]
+export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+\end{lstlisting}
+
+A justificativa merece registro por não ser evidente. A partir da versão 2.6 do
+PyTorch, o comportamento predefinido da rotina de carregamento passou a
+restringir a desserialização a tensores puros. Os \textit{checkpoints} do
+\textit{framework} de treino armazenam, no campo de configuração, um objeto de
+espaço de nomes do analisador de argumentos --- e não um dicionário de tensores
+---, de modo que, sem essa variável, o carregamento de \textbf{qualquer} um dos
+\textit{checkpoints} deste pipeline falha por erro de desserialização.
+
+Duas outras variáveis foram empregadas na execução real por circunstância local,
+e não são requisitos do método: a seleção explícita de dispositivo gráfico,
+necessária porque o primeiro índice estava ocupado por outro usuário, e o
+redirecionamento do diretório temporário, necessário porque o volume principal
+operava em capacidade máxima.
+
+\section{Checkpoints}
+\label{sec:ape-checkpoints}
+
+O Quadro~\ref{quad:ape-checkpoints} lista os artefatos necessários, com resumo
+criptográfico para verificação de integridade. Os três primeiros são
+pré-treinados por terceiros; o quarto acompanha o repositório; o último é o
+produto deste trabalho.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:ape-checkpoints}\textit{Checkpoints} do pipeline, com
+    os doze primeiros dígitos do resumo SHA-256.}
+    \centering
+    \scriptsize
+    \begin{tabular}{@{}p{4.3cm}rp{2.4cm}p{3.6cm}@{}}
+        \toprule
+        \textbf{Arquivo} & \textbf{Bytes} & \textbf{SHA-256} &
+        \textbf{Origem} \\
+        \midrule
+        \texttt{mavhubert\_large\_noise.pt} & 3.908.224.569 &
+        \texttt{d11c035c0910} & Pré-treinado; obtido por \textit{script} do
+        repositório \\
+        \addlinespace
+        \texttt{utut\_sts\_ft.pt} & 4.253.823.463 &
+        \texttt{c35060f966fb} & Pré-treinado; obtido por vínculo externo
+        indicado no repositório \\
+        \addlinespace
+        \texttt{unit\_av\_renderer.pt} & 424.628.667 &
+        \texttt{c617a20c268c} & Pré-treinado; mesma origem \\
+        \addlinespace
+        \texttt{unit2av/encoder.pt} & 17.090.379 &
+        \texttt{39373b86598f} & Versionado no repositório desde o
+        \textit{commit} inicial \\
+        \addlinespace
+        \texttt{full\_model/checkpoint\_best.pt} & 4.254.111.231 &
+        \texttt{badfa647b48f} & \textbf{Produzido neste trabalho} \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+O último item merece destaque: é o único artefato irreproduzível desta pesquisa.
+Como a partição de dados que o originou não é reconstruível, uma reexecução do
+procedimento produzirá um \textit{checkpoint} distinto. A verificação de
+integridade pelo resumo criptográfico é, portanto, a única forma de atestar que
+uma cópia futura corresponde ao modelo efetivamente avaliado nesta dissertação.
+
+\section{Estrutura de Diretórios}
+\label{sec:ape-estrutura}
+
+\begin{lstlisting}[caption={Organização esperada dos artefatos},
+                   label={lst:ape-arvore}]
+av2av/
+  checkpoints/
+    mavhubert_large_noise.pt
+    utut_sts_ft.pt
+    unit_av_renderer.pt
+    full_model/checkpoint_best.pt
+  unit2av/
+    encoder.pt
+    config.json
+  samples/     # videos de entrada
+  results/     # saidas da inferencia
+\end{lstlisting}
+
+\section{Execução}
+\label{sec:ape-execucao}
+
+\subsection{Construção do corpus e treinamento}
+
+\begin{lstlisting}[language=bash, caption={Preparação de dados e ajuste fino},
+                   label={lst:ape-treino}]
+python scripts/train_full_pipeline.py \
+  --drive-folder videos_mestrado \
+  --src-lang pt --tgt-lang en \
+  --av2unit-path checkpoints/mavhubert_large_noise.pt
+\end{lstlisting}
+
+Os demais argumentos assumem os valores predefinidos documentados no
+Quadro~\ref{quad:config-treino}. Convém reter que este comando executa também a
+geração dos alvos por auto-destilação descrita na
+Seção~\ref{subsec:pseudo-labels}, cuja implicação metodológica é analisada na
+Seção~\ref{subsec:causa-circularidade}.
+
+\subsection{Inferência}
+
+A comparação experimental entre as duas condições altera \textbf{um único
+argumento}. Essa é a propriedade que torna a comparação controlada, e convém
+verificá-la ao replicar:
+
+\begin{lstlisting}[language=bash, caption={Inferência na condição de
+referência}, label={lst:ape-inf-base}]
+python inference.py \
+  --in-vid-path samples/videoN.mp4 \
+  --out-vid-path results/videoN_baseline.mp4 \
+  --src-lang pt --tgt-lang en \
+  --av2unit-path checkpoints/mavhubert_large_noise.pt \
+  --utut-path checkpoints/utut_sts_ft.pt \
+  --unit2av-path checkpoints/unit_av_renderer.pt
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash, caption={Inferência na condição ajustada ---
+apenas o caminho do tradutor muda}, label={lst:ape-inf-ft}]
+python inference.py \
+  --in-vid-path samples/videoN.mp4 \
+  --out-vid-path results/videoN_finetuned.mp4 \
+  --src-lang pt --tgt-lang en \
+  --av2unit-path checkpoints/mavhubert_large_noise.pt \
+  --utut-path checkpoints/full_model/checkpoint_best.pt \
+  --unit2av-path checkpoints/unit_av_renderer.pt
+\end{lstlisting}
+
+\section{Acesso ao Armazenamento Remoto}
+\label{sec:ape-drive}
+
+O pipeline de dados depende de acesso programático a serviço de armazenamento em
+nuvem, autenticado por fluxo OAuth com arquivo de credenciais e arquivo de
+\textit{token}, nenhum dos quais versionado.
+
+Uma armadilha operacional deve ser registrada: enquanto a aplicação permanecer
+em estado de teste no console do provedor, o \textit{token} expira em
+aproximadamente sete dias e precisa ser regenerado manualmente, o que interrompe
+qualquer execução agendada nesse intervalo. A recomendação é migrar para conta
+de serviço, compartilhando a pasta de dados com o endereço correspondente ---
+providência que elimina a expiração periódica.
+
+\section{Reprodução das Figuras de Dados}
+\label{sec:ape-figuras}
+
+As figuras de dados dos Capítulos~\ref{cap:validacao-quantitativa}
+e~\ref{cap:validacao-qualitativa} são geradas por \textit{script} versionado
+junto ao próprio documento, a partir dos arquivos brutos de resposta do estudo
+de percepção e das métricas objetivas. Nenhum valor é transcrito manualmente
+entre a medição e a figura.
+
+\begin{lstlisting}[language=bash, caption={Regeração das figuras de dados},
+                   label={lst:ape-figuras}]
+python figuras/scripts/gerar_graficos.py
+\end{lstlisting}
+
+\section{Nota sobre a Infraestrutura Original}
+\label{sec:ape-infra}
+
+As execuções reportadas ocorreram em equipamento multiusuário cujo volume de
+armazenamento operava em capacidade máxima durante todo o período, o que obrigou
+a redirecionar todo dado intermediário volumoso para área de memória volátil.
+Essa circunstância é a origem direta da perda do conjunto binarizado de
+treinamento, discutida na abertura deste apêndice.
+
+O equipamento em questão foi posteriormente desativado. Este apêndice, os
+\textit{checkpoints} listados na Seção~\ref{sec:ape-checkpoints} e o repositório
+de código constituem, em conjunto, o registro executável remanescente do
+trabalho.

@@ -1,0 +1,185 @@
+\chapter{Conclusão}
+\label{cap:conclusao}
+
+Esta dissertação partiu de uma constatação e de uma aposta. A constatação é que
+os modelos de estado da arte em Tradução Audiovisual Fala-para-Fala são
+desenvolvidos primariamente para a língua inglesa, beneficiando-se de
+\textit{datasets} massivos e curados que não existem para o Português
+Brasileiro. A aposta é que essa assimetria poderia ser contornada: partindo de
+representações audiovisuais aprendidas por autossupervisão em línguas ricas em
+recursos, e refinando-as sobre um corpus pseudo-paralelo construído
+automaticamente a partir de vídeos não rotulados, seria possível adaptar um
+sistema de dublagem automática ao português sem depender de anotação manual.
+
+O artefato foi construído. A aposta não se confirmou --- e a explicação de por
+que não se confirmou é o principal resultado deste trabalho.
+
+\section{Síntese do Percurso}
+\label{sec:sintese-percurso}
+
+A pesquisa produziu um pipeline completo, que coleta vídeos em português,
+normaliza geometricamente a região labial segundo protocolo estabelecido na
+literatura, gera automaticamente os alvos de treinamento e prepara os dados para
+o ajuste fino do tradutor de unidades discretas de um sistema AV-S2ST
+pré-treinado. Todas as etapas executam. O ajuste fino foi conduzido até o
+término, e o modelo resultante foi submetido a avaliação objetiva em quatro
+métricas e a um estudo de percepção com 80 participantes.
+
+O desfecho é que o modelo ajustado \textbf{não difere do modelo do qual partiu}.
+Sob comparação controlada, as duas condições produzem transcrições idênticas
+palavra por palavra nos quatro vídeos avaliados e, em metade deles, áudio
+idêntico bit a bit. A diferença medida em sincronia labial é menor que o piso de
+ruído do próprio renderizador.
+
+Duas causas independentes, cada uma suficiente por si só, explicam esse
+resultado. A primeira é de escala: o corpus efetivo reduziu-se a 18 exemplos de
+treinamento, o que produziu apenas 113 atualizações de gradiente ao longo de 101
+épocas --- volume que manteve o treinamento inteiro dentro da fase de
+aquecimento do escalonamento, sem que a taxa de aprendizado atingisse o valor de
+pico. A segunda é de supervisão: os alvos foram gerados pelo próprio
+\textit{checkpoint} que serviu de inicialização, numa configuração de
+auto-destilação desprovida dos mecanismos --- injeção de ruído, filtragem por
+confiança, assimetria de capacidade --- que a literatura identifica como
+condição para que o aluno supere o professor \cite{he2020selftraining}.
+
+Cabe reiterar a distinção estabelecida na Seção~\ref{subsec:nao-refutacao},
+porque dela depende a leitura correta de tudo o que foi reportado: os resultados
+\textbf{não refutam a hipótese formulada no Capítulo~\ref{cap:introducao}; eles
+não a testam}. Com o ajuste fino não tendo ocorrido em sentido efetivo, com a
+contribuição da modalidade visual jamais isolada em condição experimental e com
+a robustez a ruído nunca submetida a avaliação, o que se demonstrou foi que a
+estratégia, executada nas condições de escala e supervisão aqui documentadas,
+não produz efeito. A hipótese permanece aberta.
+
+\section{Contribuições}
+\label{sec:contribuicoes-finais}
+
+Confrontadas com as contribuições esperadas enunciadas na
+Seção~\ref{sec:contribuicoes}, e reconhecidas as divergências prestadas na
+Seção~\ref{sec:prestacao-contas}, as contribuições efetivamente entregues são
+quatro.
+
+\textbf{Um pipeline documentado de construção de corpus audiovisual para o
+português a partir de vídeos não rotulados.} Ingestão resiliente, normalização
+geométrica com estabilização temporal, geração automática de alvos e preparação
+para treinamento. O artefato existe, executa e está documentado com detalhe
+suficiente para reprodução por terceiros.
+
+\textbf{Um protocolo de avaliação multidimensional instrumentado e com validade
+convergente demonstrada.} As quatro métricas objetivas foram implementadas e
+executadas sob comparação controlada, e o estudo de percepção ordenou os
+extremos da amostra do mesmo modo que a avaliação automática. A concordância
+entre duas formas independentes de mensuração sustenta empiricamente a validade
+do protocolo, que é reutilizável.
+
+\textbf{Uma caracterização quantificada das condições sob as quais a adaptação
+por auto-destilação não funciona.} Este é o resultado de maior valor científico,
+e é um resultado negativo. A pesquisa não se limita a constatar a ausência de
+efeito: rastreia-a até dois fatores independentes e mensurados, com o número
+exato de atualizações de gradiente, sua posição no escalonamento e o mecanismo
+que torna a supervisão circular estéril nesta configuração. Um trabalho
+subsequente sabe o que corrigir e por quê.
+
+\textbf{Um procedimento de estimação do piso de ruído em avaliações de sincronia
+labial.} A constatação de que pares de áudio idêntico produzem medidas de LSE-D
+distintas, e o uso dessa variação como referência para julgar a significância de
+diferenças observadas, é simples e transferível a qualquer avaliação de sistemas
+com renderização estocástica. Não estava prevista e emergiu da própria
+investigação.
+
+Registre-se ainda uma contribuição de natureza distinta, que não é técnica mas
+metodológica: o Capítulo~\ref{cap:ameacas} documenta dois modos de falha
+silenciosa que invalidaram medições no curso desta pesquisa --- o confundimento
+de variáveis em comparações entre artefatos gerados em momentos distintos e a
+reutilização de dados armazenados em cache por uma etapa cuja predecessora havia
+abortado sem interromper o fluxo. Ambos produziram números plausíveis e
+internamente consistentes. São riscos concretos para quem replique este tipo de
+trabalho, e o registro deles tem valor próprio.
+
+\section{Trabalhos Futuros}
+\label{sec:trabalhos-futuros}
+
+As direções abaixo decorrem diretamente do diagnóstico, e estão ordenadas por
+razão entre benefício esperado e esforço.
+
+\textbf{Expandir o corpus antes de qualquer outra coisa.} O gargalo não foi a
+coleta: havia 523 vídeos-fonte disponíveis contra 23 alvos gerados. Ampliar a
+geração de alvos é operação puramente computacional, sem dependência de anotação
+humana ou de disponibilidade externa, e por si só elevaria o corpus em mais de
+uma ordem de grandeza. Três correções devem acompanhá-la: diversificar a
+expressão de busca da coleta, hoje restrita a uma única \textit{string} que
+determinou o gênero discursivo de todo o material; deduplicar por conteúdo, e
+não por caminho de arquivo; e fixar semente no embaralhamento, de modo que a
+partição seja reproduzível e livre de vazamento.
+
+\textbf{Romper a circularidade da supervisão.} Enquanto o professor e o aluno
+forem o mesmo modelo, com a mesma capacidade e sem qualquer fonte de assimetria,
+o procedimento tem como ponto fixo o próprio modelo inicial. Três caminhos são
+viáveis sem alterar a arquitetura: empregar como professor um modelo de maior
+capacidade, filtrar os alvos por confiança de decodificação, ou injetar ruído no
+lado do aluno --- todos documentados na literatura de \textit{self-training}
+\cite{he2020selftraining}. A alternativa mais robusta, ainda que mais custosa,
+é obter uma fração de dados genuinamente pareados para ancorar o treinamento.
+
+\textbf{Isolar a contribuição da modalidade visual.} A hipótese central desta
+pesquisa exige um contraste entre o sistema audiovisual e um equivalente
+exclusivamente acústico, contraste que este trabalho não executou. É o
+experimento que efetivamente testaria o que se propôs testar, e a literatura
+revisada fornece o desenho \cite{huang2023avtranspeech,han2024xlavsr}.
+
+\textbf{Avaliar em condições adversas.} Degradação acústica controlada, oclusão
+facial parcial e variação de iluminação são as três condições sob as quais a
+modalidade visual deveria demonstrar seu valor. Nenhuma foi testada. A
+observação de um avaliador nativo sobre a degradação da sincronia em falantes
+com o lábio superior coberto por barba ou bigode
+(Seção~\ref{subsec:avaliador-qualificado}) oferece uma hipótese específica e
+barata de verificar.
+
+\textbf{Endereçar a expressividade, e não apenas a fidelidade.} A dimensão pior
+avaliada pelos participantes foi a preservação de tom e emoção, e nenhuma das
+quatro métricas objetivas a captura. Não se trata de lacuna exclusiva deste
+trabalho, mas de um deslocamento recente do campo: sistemas orientados à
+expressividade passaram a tratar ritmo de fala, pausas e transferência de estilo
+vocal como objetivos explícitos de modelagem \cite{seamless2023}. É notável que
+a observação mais precisa colhida no estudo de percepção --- a ausência de
+pausas de respiração, com o registro de que português e inglês as distribuem de
+forma distinta --- corresponda exatamente a um dos aspectos que essa linha de
+trabalho identifica como subexplorados. Duas frentes derivam daí: incorporar
+modelagem explícita de duração e pausa ao estágio de síntese, e construir uma
+métrica objetiva de congruência emocional, possivelmente por reconhecimento
+automático de emoção aplicado em paralelo às faixas de origem e destino.
+
+\textbf{Reformular o estudo perceptual.} A próxima aplicação deve incluir
+condição de controle, apresentação pareada em ordem aleatorizada e estímulos de
+referência calibrados como âncoras da escala. A amostra deve ser estratificada
+deliberadamente por competência na língua alvo e por condição de escuta, em vez
+de coletar essas variáveis a posteriori --- os dados aqui obtidos mostram que
+ambas deslocam sistematicamente as notas, e na mesma direção.
+
+\section{Considerações Finais}
+\label{sec:consideracoes-finais}
+
+O enquadramento em \textit{Design Science Research} adotado no
+Capítulo~\ref{cap:introducao} pressupõe que o conhecimento se produz pela
+construção e pela avaliação rigorosa de um artefato. Vale observar que esse
+paradigma não condiciona a produção de conhecimento ao sucesso do artefato: uma
+avaliação honesta que delimite com precisão as fronteiras de funcionamento de
+uma solução é, nos seus próprios termos, um resultado.
+
+É o caso aqui. O pipeline funciona; a adaptação que ele deveria viabilizar não
+se materializou; e as razões são conhecidas, quantificadas e corrigíveis. Havia
+alternativa mais confortável --- apresentar a queda da perda de validação como
+evidência de aprendizado, sem confrontá-la com a tarefa final --- e ela teria
+produzido um documento mais afirmativo e menos verdadeiro. A opção por
+reconhecer que o modelo ajustado reproduz literalmente as saídas do modelo
+pré-treinado, e por rastrear a cadeia causal que leva a isso, é o que confere ao
+trabalho o valor que ele tem.
+
+Registre-se, por fim, que o obstáculo encontrado não foi de natureza conceitual.
+Não houve incompatibilidade entre a arquitetura escolhida e a língua portuguesa,
+nem evidência de que a transferência translinguística seja inviável. O que
+faltou foi escala de dados e um sinal de supervisão que não fosse produzido pelo
+próprio modelo --- duas carências que se resolvem com execução, não com
+reformulação teórica. Nesse sentido, o resultado negativo desta dissertação é
+menos um ponto final que um mapa: indica onde está o gargalo, quanto ele custa e
+por qual caminho contorná-lo.

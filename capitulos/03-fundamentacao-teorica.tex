@@ -1,0 +1,399 @@
+\chapter{Fundamentação Teórica}
+\label{cap:fundamentacao}
+
+A Revisão Sistemática da Literatura, apresentada no capítulo anterior, delimitou
+as fronteiras do conhecimento em tradução audiovisual e identificou a
+necessidade crítica de arquiteturas \textit{End-to-End} robustas. Contudo, para
+operacionalizar uma solução que preencha as lacunas de isocronia e escassez de
+dados, é imperativo estabelecer um arcabouço teórico sólido que justifique as
+escolhas de engenharia do sistema.
+
+Este capítulo dedica-se a explicitar os fundamentos matemáticos e computacionais
+das tecnologias que compõem o núcleo da arquitetura proposta. A discussão supera
+a definição de conceitos, focando na mecânica de funcionamento que torna essas
+tecnologias aptas para o desafio do processamento multimodal.
+
+Serão abordados os paradigmas modernos de modelagem de sequência,
+especificamente a arquitetura Conformer, que une a capacidade de atenção global
+dos \textit{Transformers} com a extração de características locais das CNNs. Em
+seguida, aprofunda-se a teoria do SSL, materializada no modelo AV-HuBERT, como
+resposta à falta de dados rotulados. Por fim, fundamenta-se o uso de Unidades
+Discretas de Fala e os princípios probabilísticos de alinhamento temporal (CTC)
+que regem matematicamente a imposição da isocronia.
+
+\section{Modelagem de Sequências Híbrida}
+\label{sec:conformer}
+
+A tarefa de tradução audiovisual impõe um desafio duplo de modelagem: exige-se a
+captura de dependências semânticas de longo alcance (o contexto da frase)
+simultaneamente à extração de padrões espectrais e visuais de granulação fina (a
+articulação de um fonema específico).
+
+As arquiteturas baseadas puramente em \textit{Transformers}
+\cite{vaswani2017attention} revolucionaram o processamento de linguagem natural
+ao utilizarem mecanismos de Autoatenção (\textit{Self-Attention}) para modelar
+contextos globais. No entanto, elas carecem do viés indutivo de localidade
+inerente às Redes Neurais Convolucionais (CNNs), tornando-as menos eficientes na
+extração de características locais em sinais contínuos de áudio e vídeo.
+
+Por viés indutivo entende-se o conjunto de premissas estruturais que um modelo
+incorpora para generalizar a partir de dados finitos. As CNNs codificam duas
+premissas particularmente úteis ao processamento audiovisual: a localidade, pela
+qual cada neurônio responde apenas a uma vizinhança restrita do sinal, e o
+compartilhamento de pesos, que aplica o mesmo filtro ao longo de toda a
+sequência. Essas premissas são adequadas à natureza do problema, pois as
+transições articulatórias relevantes para a isocronia --- a abertura e o
+fechamento dos lábios, as oclusivas, as transições rápidas entre fonemas ---
+são fenômenos locais no tempo. Um \textit{Transformer} puro, ao não assumir essa
+estrutura \textit{a priori}, precisaria aprendê-la inteiramente a partir dos
+dados, o que demanda \textit{corpora} massivos. Em um cenário de baixos recursos
+como o desta dissertação, o viés indutivo convolucional do Conformer é,
+portanto, uma vantagem direta: reduz a quantidade de dados necessária para que o
+modelo capture os padrões locais da articulação, complementando a capacidade da
+autoatenção de modelar o contexto global da sentença.
+
+Para superar essa limitação, esta pesquisa fundamenta-se na arquitetura
+Conformer (\textit{Convolution-augmented Transformer}), proposta por
+\textcite{gulati2020conformer}. O Conformer introduz uma hibridização
+estratégica, inserindo módulos de convolução dentro do bloco do
+\textit{Transformer}. Essa estrutura permite que o modelo aproveite a capacidade
+da CNN de capturar correlações locais (essenciais para detectar transições
+rápidas nos movimentos labiais) enquanto a Autoatenção consolida o contexto
+global da tradução.
+
+Matematicamente, um bloco do Conformer adota uma estrutura do tipo Sanduíche
+(''\textit{Macaron}''), visto na Figura~\ref{fig:bloco-conformer}, composta por
+dois módulos \textit{Feed-Forward} (FFN) que conectam os módulos de Atenção e
+Convolução. A saída $y_i$ de um bloco, dada a entrada $x_i$, é formalizada pela
+composição sequencial:
+
+\begin{align}
+    \tilde{x}_i &= x_i + \frac{1}{2}\,\mathrm{FFN}(x_i) \\
+    x'_i        &= \tilde{x}_i + \mathrm{MHSA}(\tilde{x}_i) \\
+    x''_i       &= x'_i + \mathrm{Conv}(x'_i) \\
+    y_i         &= \mathrm{Layernorm}\!\left(x''_i + \frac{1}{2}\,\mathrm{FFN}(x''_i)\right)
+\end{align}
+
+Onde MHSA denota \textit{Multi-Head Self-Attention}. Essa configuração confere
+ao modelo a sensibilidade local necessária para acompanhar transições
+articulatórias rápidas, sem sacrificar a capacidade de abstração semântica
+exigida pela tradução entre idiomas.
+
+Cabe registrar, já nesta fundamentação, o estatuto que a arquitetura Conformer
+assume nesta pesquisa. Ela embasou a \textbf{primeira iteração} do sistema, na
+qual um tradutor de unidades com codificador Conformer foi treinado do zero.
+Essa iteração foi posteriormente substituída por uma estratégia de
+transferência de aprendizado a partir de um modelo pré-treinado de grande porte,
+cujo codificador é um \textit{Transformer} convencional --- decisão motivada
+pela escassez de dados, e discutida em detalhe na
+Seção~\ref{subsec:projetada-vs-executada}. O Conformer é, portanto,
+parte do percurso metodológico documentado, e não do sistema final avaliado.
+
+\begin{figure}[htb]
+    \caption{\label{fig:bloco-conformer}Anatomia do Bloco Conformer}
+    \begin{center}
+        \includegraphics[height=0.55\textheight]{figuras/fig04_bloco_conformer.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\section{Aprendizado Autossupervisionado Multimodal}
+\label{sec:ssl}
+
+A aplicação de técnicas de aprendizagem profunda para o Português Brasileiro
+enfrenta um gargalo estrutural: a escassez de \textit{datasets} pareados com
+alinhamento temporal preciso. A dependência de aprendizado supervisionado
+tradicional exigiria milhares de horas de vídeo anotadas manualmente, o que é
+inviável.
+
+Para superar essa barreira, esta pesquisa adota o paradigma de Aprendizado
+Autossupervisionado (SSL), materializado na arquitetura AV-HuBERT
+(\textit{Audio-Visual Hidden Unit BERT}), proposta por \textcite{shi2022avhubert}.
+Diferente de modelos que dependem de texto, o AV-HuBERT aprende representações
+linguísticas e visuais diretamente dos sinais brutos, conforme os componentes
+ilustrados na Figura~\ref{fig:avhubert}.
+
+\begin{figure}[htb]
+    \caption{\label{fig:avhubert}Componentes principais do modelo AV-HuBERT:
+    \textit{frontends} de áudio (CNN) e vídeo (ResNet), fusão precoce,
+    codificador \textit{Transformer} e cabeça de predição de unidades discretas.}
+    \begin{center}
+        \includegraphics[width=0.85\textwidth]{figuras/fig05_avhubert.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+O Quadro~\ref{quad:modelos-ssl} apresenta os principais modelos de Aprendizado
+Autossupervisionado relevantes para a arquitetura proposta, incluindo o papel
+específico de cada um no contexto do AV-S2ST.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:modelos-ssl}Modelos de Aprendizado Autossupervisionado
+    (SSL) relevantes para a arquitetura proposta.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{2.2cm}p{2.2cm}p{4.2cm}p{4.2cm}@{}}
+        \toprule
+        \textbf{Modelo} & \textbf{Modalidade} &
+        \textbf{Objetivo de pré-treino} & \textbf{Papel no contexto AV-S2ST} \\
+        \midrule
+        HuBERT & Áudio &
+        Predição mascarada de unidades ocultas agrupadas. &
+        Geração de unidades discretas; base para extensões. \\
+        \addlinespace
+        Wav2Vec 2.0 & Áudio &
+        Predição contrastiva sobre segmentos mascarados. &
+        Codificador de áudio pré-treinado. \\
+        \addlinespace
+        AV-HuBERT & Áudio-Visual &
+        Predição mascarada de unidades compartilhadas a partir de áudio e vídeo. &
+        Representação audiovisual unificada; núcleo desta dissertação. \\
+        \addlinespace
+        XLS-R & Áudio (multilíngue) &
+        Predição contrastiva em larga escala multilíngue. &
+        Base para a adaptação audiovisual do XLAVS-R. \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+O funcionamento do modelo baseia-se no refinamento iterativo de \textit{clusters}.
+O treinamento ocorre através da tarefa de Predição Mascarada Multimodal
+(\textit{Masked Multimodal Cluster Prediction}), onde o modelo deve prever
+índices de \textit{cluster} discretos para regiões mascaradas da entrada. Seja
+$M \subset \{1, \dots, T\}$ o conjunto de índices mascarados, a função de perda
+é definida como:
+
+\begin{equation}
+    \mathcal{L} = \sum_{t \in M} \mathrm{CrossEntropy}\big(p(z_t \mid \tilde{x}), z_t\big)
+\end{equation}
+
+onde $\tilde{x}$ é a entrada mascarada e $z_t$ é o alvo discreto
+(\textit{cluster}) derivado de uma iteração anterior do próprio modelo ou de
+características acústicas (como MFCCs).
+
+A robustez do AV-HuBERT, crucial para dados de vídeos não rotulados
+(''\textit{in the wild}''), advém de duas estratégias arquiteturais:
+
+\begin{alineas}
+    \item \textbf{Fusão via Atenção (\textit{Early Fusion})}: O modelo não
+    processa áudio e vídeo em fluxos disjuntos; as características são fundidas
+    \textit{frame}-a-\textit{frame} antes de entrarem no \textit{Transformer},
+    permitindo que a rede aprenda correlações finas entre a abertura da boca e a
+    energia espectral.
+
+    \item \textbf{\textit{Modality Dropout}}: Durante o treinamento, o modelo é
+    forçado a reconstruir o sinal mesmo quando uma das modalidades (áudio ou
+    vídeo) é completamente removida. Isso impede que a rede se vicie em apenas
+    um sinal, garantindo que a informação visual seja efetivamente utilizada
+    para desambiguação fonética quando o áudio é ruidoso.
+\end{alineas}
+
+\section{Discretização da Fala}
+\label{sec:discretizacao}
+
+Historicamente, a síntese de fala e a tradução direta fundamentaram-se na
+regressão de características contínuas, como Mel-espectrogramas. No entanto,
+essa abordagem sofre do problema de ''regressão à média'', resultando em saídas
+acústicas com suavização excessiva (\textit{oversmoothing}) e artefatos
+metálicos, especialmente em cenários de predição complexa como a tradução S2ST.
+
+Para superar essa limitação, esta tese adota a representação por Unidades
+Discretas de Fala (\textit{Discrete Speech Units}). A premissa, validada por
+modelos como GSLM \cite{lakhotia2021gslm} e aplicada à dublagem no TransFace
+\cite{cheng2024transface}, é tratar o áudio não como um sinal contínuo, mas como
+uma sequência de símbolos discretos, análoga ao texto em Processamento de
+Linguagem Natural (NLP).
+
+\subsection{Quantização Vetorial via K-means}
+\label{subsec:kmeans}
+
+O processo de discretização consiste em aplicar quantização vetorial sobre as
+representações latentes extraídas de um modelo autossupervisionado (no caso
+desta pesquisa, o AV-HuBERT). Seja $H = (h_1, h_2, \dots, h_T)$ a sequência de
+vetores de características contínuas extraídos do áudio. Aprende-se um
+\textit{codebook} $C = \{c_1, \dots, c_K\}$ contendo $K$ centroides através do
+algoritmo K-means. A sequência discreta $Z = (z_1, z_2, \dots, z_T)$ é obtida
+mapeando cada vetor $h_t$ ao índice do centroide mais próximo:
+
+\begin{equation}
+    z_t = \operatorname*{arg\,min}_{k \in \{1, \dots, K\}} \; \lVert h_t - c_k \rVert_2^2
+\end{equation}
+
+Desta forma, o espaço acústico contínuo de alta dimensionalidade é colapsado em
+um vocabulário finito de \textit{tokens} $z_t$.
+
+\begin{figure}[htb]
+    \caption{\label{fig:espectrograma-tokens}Do Espectrograma aos Tokens}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{figuras/fig06_espectrograma_tokens.png}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+A Figura~\ref{fig:espectrograma-tokens} ilustra esse processo de discretização
+em três estágios. À esquerda, o sinal acústico contínuo é representado por seu
+espectrograma (ou pela representação latente extraída do AV-HuBERT). No estágio
+central, o algoritmo K-means agrupa os vetores de características em torno de $K$
+centroides, particionando o espaço acústico. À direita, cada quadro é
+substituído pelo índice do centroide mais próximo, produzindo a sequência finita
+de \textit{tokens} discretos que servirá de alvo para o decodificador.
+
+\subsection{Vantagens para a Isocronia}
+\label{subsec:vantagens-isocronia}
+
+A transição para unidades discretas oferece duas vantagens críticas para o
+objetivo desta dissertação:
+
+\begin{enumerate}
+    \item \textbf{Modelagem como Classificação}: O problema de gerar áudio
+    transforma-se em um problema de classificação sequencial (prever o
+    \textit{token} $k$ dentre $K$ opções). Redes baseadas em
+    \textit{Transformers} são notavelmente mais estáveis e eficazes em tarefas
+    de classificação do que em regressão contínua.
+
+    \item \textbf{Controle Temporal}: Ao representar a fala como uma sequência
+    de \textit{tokens} discretos, torna-se mais fácil para o modelo aprender o
+    alinhamento monotônico com os \textit{frames} de vídeo. A correspondência
+    entre um ''\textit{token} visual'' (formato da boca) e um ''\textit{token}
+    acústico'' (som) torna-se direta, facilitando a imposição de isocronia via
+    função de perda CTC.
+\end{enumerate}
+
+\section{Alinhamento Monotônico: da CTC à Predição de Duração}
+\label{sec:ctc}
+
+A isocronia, no contexto da dublagem automática, impõe uma restrição forte ao
+processo de geração: a fala sintetizada deve respeitar não apenas a semântica,
+mas a estrutura temporal dos gestos articulatórios visuais. Diferente da
+tradução textual, onde a ordem das palavras pode mudar drasticamente entre
+idiomas (reordenamento sintático), a dublagem exige um Alinhamento Monotônico. O
+som correspondente a um movimento labial no quadro $t$ não pode ser emitido em um
+instante $t' \ll t$ ou $t' \gg t$.
+
+A formulação clássica dessa restrição, na literatura de processamento de fala, é
+o critério da Classificação Temporal Conexionista (CTC), proposto por
+\textcite{graves2006ctc}, que modela o alinhamento sem exigir anotações
+temporais manuais, e cuja combinação com mecanismos de atenção em uma perda
+híbrida \cite{watanabe2017hybrid} tornou-se referência em reconhecimento e
+tradução de fala. Apresenta-se a seguir sua formulação, por ser a referência
+teórica contra a qual os mecanismos de isocronia da literatura de dublagem são
+usualmente comparados --- e, em seguida, discute-se por que o sistema
+efetivamente implementado nesta dissertação obtém o alinhamento por um caminho
+distinto.
+
+\subsection{Formulação Probabilística}
+\label{subsec:formulacao-ctc}
+
+Seja $X = (x_1, \dots, x_T)$ a sequência de representações audiovisuais de
+entrada (com $T$ quadros) e $Y = (y_1, \dots, y_L)$ a sequência de unidades
+discretas de fala alvo (onde $L \leq T$). A CTC introduz um \textit{token}
+especial ''em branco'' (\textit{blank token}, denotado por $\phi$) para permitir
+o alinhamento entre sequências de comprimentos distintos. O modelo prevê, para
+cada instante $t$, uma distribuição de probabilidade sobre o vocabulário
+estendido $V \cup \{\phi\}$.
+
+Um caminho de alinhamento $\pi = (\pi_1, \dots, \pi_T)$ é uma sequência de
+\textit{tokens} emitidos quadro a quadro. Define-se uma função de mapeamento
+muitos-para-um $\mathcal{B}$ que remove os \textit{tokens} $\phi$ e as
+repetições consecutivas. A probabilidade da sequência alvo $Y$ dado o
+\textit{input} $X$ é calculada marginalizando-se sobre todos os caminhos válidos
+que colapsam em $Y$:
+
+\begin{equation}
+    P(Y \mid X) = \sum_{\pi \in \mathcal{B}^{-1}(Y)} \prod_{t=1}^{T} P(\pi_t \mid x_t)
+\end{equation}
+
+Esta soma é calculada eficientemente via programação dinâmica (Algoritmo
+\textit{Forward-Backward}).
+
+\subsection{Duas vias para a isocronia}
+\label{subsec:isocronia-ctc}
+
+Em arquiteturas baseadas puramente em \textit{Attention} (Seq2Seq), o modelo
+possui liberdade para consultar qualquer parte da entrada a qualquer momento, o
+que pode resultar em alucinações temporais (fala dessincronizada). A CTC, por
+\textit{design}, impõe uma restrição de monotonicidade rígida: a ordem
+cronológica dos eventos deve ser preservada na sequência de saída. Ao otimizar
+essa perda, o modelo é forçado a ancorar a emissão de cada unidade ao instante
+em que há evidência correspondente na entrada. Essa é a \textbf{via da
+restrição de treinamento}: a isocronia emerge como propriedade aprendida, sob
+uma penalidade explícita.
+
+Há, contudo, uma segunda via, adotada por boa parte dos sistemas recentes de
+dublagem baseados em unidades discretas --- e pelo sistema avaliado nesta
+dissertação. Nela, a tradução de unidades permanece livre (busca em feixe, sem
+restrição de comprimento) e o alinhamento é resolvido a jusante, no estágio de
+síntese: um \textbf{preditor de duração} estima, para cada unidade da sequência
+traduzida, quantos quadros ela deve ocupar, e essa mesma sequência expandida
+condiciona simultaneamente a geração de áudio e de vídeo. É a \textbf{via da
+construção}: áudio e imagem são funções determinísticas do mesmo tensor de
+(unidade, duração), de modo que o alinhamento não precisa ser aprendido, porque
+não pode ser violado. É esse o mecanismo do sistema implementado, detalhado na
+Seção~\ref{subsec:isocronia-real}; a CTC, apresentada acima, permanece aqui como
+referência teórica e como base de comparação com a literatura revisada no
+Capítulo~\ref{cap:revisao}.
+
+\section{Transferência de Aprendizado e Adaptação em Baixos Recursos}
+\label{sec:transfer-learning}
+
+A viabilidade de desenvolver sistemas de IA para línguas com escassez de
+recursos depende da capacidade de generalização de modelos pré-treinados. O
+conceito teórico que alicerça esta abordagem é a Transferência de Aprendizado
+(\textit{Transfer Learning}): em vez de treinar uma rede a partir de pesos
+aleatórios, parte-se de um modelo previamente treinado em um domínio rico em
+dados e adapta-se esse conhecimento ao domínio alvo.
+
+A hipótese que justifica a transferência entre idiomas é a da Universalidade
+Biofísica da Produção de Fala. Embora a distribuição fonética e as regras
+gramaticais variem entre idiomas, a mecânica anatômica da produção de som é
+invariante: a correlação física entre a configuração do trato vocal ---
+visível externamente pelos movimentos labiais e mandibulares --- e a emissão
+acústica obedece às mesmas leis biológicas independentemente da língua falada.
+Essa universalidade torna as representações audiovisuais aprendidas em inglês um
+ponto de partida eficaz para o português.
+
+\subsection{Mecanismo de Transferência e Ajuste Fino}
+\label{subsec:ajuste-fino}
+
+Seja $D_S$ um domínio fonte rico em dados (inglês) e $D_T$ um domínio alvo com
+escassez de dados (português). Na fase de pré-treino, um modelo $M$ aprende
+parâmetros $\theta^*$ que capturam a dinâmica temporal da articulação humana:
+
+\begin{equation}
+    \theta^* = \operatorname*{arg\,min}_{\theta} \;
+    \mathbb{E}_{(x,y) \sim D_S}\big[\mathcal{L}_{\text{align}}(f_\theta(x), y)\big]
+\end{equation}
+
+Diferentemente de um cenário estritamente \textit{Zero-Shot} --- em que os
+parâmetros seriam transferidos sem qualquer atualização ---, esta dissertação
+adota uma estratégia de ajuste fino em baixos recursos. Como não existe um
+corpus audiovisual paralelo nativo do português, o pipeline de engenharia de
+dados (Capítulo~\ref{cap:pipeline}) gera um corpus pseudo-paralelo
+$D_T^{\text{pseudo}}$ a partir de vídeos monolíngues coletados \textit{in the
+wild}, submetidos a transformações automáticas de dublagem. Os parâmetros
+pré-treinados $\theta^*$ são então utilizados como inicialização e refinados
+sobre esses dados:
+
+\begin{equation}
+    \theta_{PT} = \operatorname*{arg\,min}_{\theta} \;
+    \mathbb{E}_{(x,y) \sim D_T^{\text{pseudo}}}\big[\mathcal{L}_{\text{total}}(f_\theta(x), y)\big],
+    \qquad \theta \leftarrow \theta^*
+\end{equation}
+
+Reconhece-se que o corpus pseudo-paralelo apresenta limitações de qualidade ---
+notadamente uma sincronia labial imperfeita herdada do processo automático de
+geração ---, o que caracteriza um regime de supervisão fraca (\textit{weak
+supervision}). A hipótese de trabalho é que, mesmo imperfeito, esse sinal seria
+suficiente para adaptar ao português as representações de alinhamento já
+consolidadas no pré-treino. Sua verificação empírica, por meio das métricas
+objetivas do Capítulo~\ref{cap:validacao-quantitativa} e do estudo de percepção
+do Capítulo~\ref{cap:validacao-qualitativa}, constitui o núcleo experimental
+desta pesquisa --- e o resultado obtido, analisado no
+Capítulo~\ref{cap:discussao}, revelou-se mais informativo sobre as
+\textbf{condições} de validade dessa hipótese do que sobre a hipótese em si.
+
+Conforme demonstrado por \textcite{han2024xlavsr} no modelo XLAVS-R, as
+representações aprendidas via SSL em \textit{corpora} massivos encapsulam
+características estruturais da fala parcialmente agnósticas ao idioma, o que
+sustenta a viabilidade dessa adaptação.

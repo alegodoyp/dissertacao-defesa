@@ -1,0 +1,453 @@
+\chapter{Validação Quantitativa}
+\label{cap:validacao-quantitativa}
+
+Este capítulo reporta a execução experimental definitiva e seus resultados
+objetivos. Descreve-se primeiro a configuração efetiva do ajuste fino e a
+composição do corpus --- com atenção particular às suas limitações de escala e
+de partição, que condicionam a leitura de tudo o que se segue ---, depois a
+dinâmica do treinamento, o protocolo de avaliação adotado e, por fim, os
+resultados medidos nas quatro métricas: ASR-BLEU e WER para a qualidade da
+tradução, LSE-D e LSE-C para a sincronia labial.
+
+\section{Configuração Experimental}
+\label{sec:config-experimental}
+
+O Quadro~\ref{quad:config-treino} reúne os hiperparâmetros efetivamente
+utilizados, extraídos da configuração registrada durante a execução, e não dos
+valores predefinidos do código.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:config-treino}Configuração efetiva do ajuste fino do
+    tradutor de unidades.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{5.2cm}p{7.2cm}@{}}
+        \toprule
+        \textbf{Parâmetro} & \textbf{Valor} \\
+        \midrule
+        Arquitetura & \textit{Transformer} tipo BART \textit{large};
+        12 camadas de codificador e 12 de decodificador \\
+        Dimensão do modelo / FFN / cabeças & 1024 / 4096 / 16 \\
+        Codificação posicional & Senoidal (não aprendida) \\
+        Parâmetros & 355.864.578 (todos treináveis) \\
+        Vocabulário & 1024 símbolos (1000 unidades + 19 marcadores de idioma +
+        máscara + 4 especiais) \\
+        \addlinespace
+        Inicialização & \textit{Checkpoint} UTUT pré-treinado \\
+        Função de perda & Entropia cruzada com suavização de rótulos
+        ($\varepsilon = 0{,}2$) \\
+        Otimizador & Adam, $\beta = (0{,}9,\ 0{,}98)$, sem decaimento de peso \\
+        Escalonamento & Decaimento polinomial (linear), pico $10^{-4}$ \\
+        Aquecimento / horizonte & 3000 / 50.000 atualizações \\
+        Recorte de gradiente & Norma $\leq 0{,}1$ \\
+        \textit{Dropout} (denso / atenção) & $0{,}1$ / $0{,}1$ \\
+        \addlinespace
+        Tamanho de lote & 16 exemplos \\
+        Épocas configuradas & 100 \\
+        Semente do \textit{framework} & 1 \\
+        \addlinespace
+        Hardware & 1 $\times$ NVIDIA L40S (44,4\,GB) \\
+        Tempo total de treinamento & 14\,h\,11\,min \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+Dois valores dessa configuração merecem comentário imediato, porque interagem de
+forma decisiva com a escala do corpus. O horizonte de 50.000 atualizações e o
+aquecimento de 3000 foram herdados de uma configuração concebida para
+\textit{corpora} de grande porte. Como se verá na
+Seção~\ref{sec:dinamica-treino}, o treinamento inteiro totalizou 113
+atualizações de gradiente --- ou seja, encerrou-se dentro dos primeiros 4\% da
+fase de aquecimento, sem que a taxa de aprendizado jamais atingisse o valor de
+pico configurado.
+
+\section{Composição e Partição do Corpus}
+\label{sec:corpus}
+
+A coleta reuniu 523 vídeos-fonte em português. Desses, apenas 23 dispunham do
+alvo sintético correspondente, gerado pelo procedimento descrito na
+Seção~\ref{subsec:pseudo-labels}, e o casamento fonte-alvo por nome de arquivo
+produziu, portanto, 23 pares. A partição em 80\% para treinamento e 20\% para
+validação resultou em 18 pares de treinamento e 5 de validação. A extração de
+unidades foi bem-sucedida em todos eles, sem descartes.
+
+Esses números, contudo, superestimam consideravelmente a diversidade real do
+material. Ao reconstruir a lista de arquivos a partir dos registros de
+\textit{download}, verifica-se que os 23 pares correspondem a apenas
+\textbf{cinco clipes-fonte distintos}, cada um repetido entre três e oito vezes,
+conforme o Quadro~\ref{quad:corpus}.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:corpus}Composição real do corpus: ocorrências por
+    clipe-fonte distinto em cada partição.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}p{7.6cm}ccc@{}}
+        \toprule
+        \textbf{Clipe-fonte} & \textbf{Treino} & \textbf{Validação} &
+        \textbf{Em ambos} \\
+        \midrule
+        \textit{Monólogo Justiça} & 4 & 2 & Sim \\
+        \textit{Distúrbios de um Monólogo Interior} & 4 & 0 & Não \\
+        \textit{Wandinha --- Monólogo} & 3 & 0 & Não \\
+        \textit{Monólogo Natal 2022} & 3 & 3 & Sim \\
+        \textit{André Araújo --- Monólogo do filme O Pai} & 4 & 0 & Não \\
+        \midrule
+        \textbf{Total} & \textbf{18} & \textbf{5} & --- \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+A consequência mais grave está na última coluna. Os dois clipes que compõem a
+partição de validação --- \textit{Monólogo Justiça} e \textit{Monólogo Natal
+2022} --- aparecem \textbf{também na partição de treinamento}, e em múltiplas
+ocorrências. Não há, portanto, conteúdo não visto na validação:
+\textbf{100\% do material único de validação foi observado durante o
+treinamento}. A perda de validação reportada na
+Seção~\ref{sec:dinamica-treino} não mede generalização a conteúdo novo; na
+melhor das hipóteses, mede o ajuste a exemplares repetidos de um mesmo conjunto
+reduzido de clipes. Todas as conclusões deste capítulo devem ser lidas sob essa
+ressalva, retomada no capítulo de ameaças à validade.
+
+% FIGURA CONCEITUAL — AINDA A DESENHAR (prioridade ALTA)
+% É o único diagrama do conjunto que não é gerável por script.
+% Prompt completo preservado em notas/pendencias.md, seção
+% "Figuras novas sugeridas". Resumo: funil 523 vídeos-fonte -> 23 alvos
+% gerados -> 23 pares -> 5 clipes únicos; abaixo, treino 18 / validação 5
+% ligados por seta vermelha "100% de vazamento".
+A origem dessa homogeneidade é rastreável ao procedimento de coleta. O
+raspador operou sobre uma \textbf{única expressão de busca fixa} ---
+\textit{``discurso monologo recitar''} --- aplicada ao YouTube, com filtro
+exclusivamente de idioma. O gênero textual resultante (monólogo declamado,
+falante único, enquadramento frontal) não é, portanto, um viés incidental a ser
+investigado, mas consequência direta e previsível do método de coleta. A
+repetição de um mesmo punhado de vídeos em partições de data distintas do
+repositório de dados é igualmente explicável: uma consulta fixa tende a retornar
+um ranking estável a cada execução.
+
+Registre-se, por fim, uma assimetria relevante para trabalhos futuros: o gargalo
+do corpus não foi a coleta, mas a geração de alvos. Havia 523 vídeos-fonte
+disponíveis contra 23 alvos gerados --- uma razão de aproximadamente 23 para 1.
+A escala do corpus de treinamento era, em princípio, expansível em mais de uma
+ordem de grandeza sem qualquer coleta adicional.
+
+\section{Dinâmica do Treinamento}
+\label{sec:dinamica-treino}
+
+O treinamento percorreu 101 épocas, encerrando-se por atingir o limite
+configurado de 100 épocas, e não por interrupção antecipada por estagnação. O
+tempo total foi de 14\,h\,11\,min, dominado por sobrecarga fixa por época e não
+por computação: com 18 exemplos de treinamento, cada época corresponde a
+aproximadamente uma única atualização de gradiente.
+
+Esse é o dado mais importante desta seção. Ao final das 101 épocas, o contador
+acumulado registrava \textbf{113 atualizações de gradiente}. Para um modelo de
+355,9 milhões de parâmetros, trata-se de um volume de ajuste muito pequeno ---
+comparável, em ordem de grandeza, ao que um treinamento convencional executaria
+em poucos minutos. Qualquer expectativa de transformação substantiva do
+comportamento do modelo precisa ser calibrada por esse número.
+
+O Quadro~\ref{quad:curva} apresenta os pontos disponíveis da trajetória de
+aprendizado.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:curva}Pontos disponíveis da trajetória de treinamento.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}ccccc@{}}
+        \toprule
+        \textbf{Época} & \textbf{Perda de treino} & \textbf{Perda de validação}
+        & \textbf{Atualizações} & \textbf{Fonte} \\
+        \midrule
+        7 & 11,136 & 11,318 & 13 & Registro de execução \\
+        101 & 9,459 & 8,380 & 113 & Estado interno do \textit{checkpoint} \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\begin{figure}[htb]
+    \caption{\label{fig:curva-lr}Escalonamento da taxa de aprendizado e ponto
+    de encerramento do treinamento}
+    \begin{center}
+        \includegraphics[width=0.92\textwidth]{figuras/fig12_curva_lr.pdf}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+É necessário declarar uma limitação de registro: \textbf{não existem dados
+intermediários entre as épocas 7 e 101}. O arquivo de registro preservado
+corresponde a um fragmento de execução retomada, e o experimento não foi
+enviado ao servidor de rastreamento de métricas --- a única execução ali
+registrada é a iteração preliminar descrita na
+Seção~\ref{sec:iteracao-conformer}. Dispõe-se, portanto, de dois pontos, não de
+uma curva.
+
+Com essa granularidade, não é possível caracterizar a trajetória. O que se pode
+afirmar é que ambas as perdas diminuíram entre os dois pontos observados, o que
+não corresponde ao padrão típico de sobreajuste --- no qual a perda de validação
+cresceria enquanto a de treinamento continua a cair. Observa-se, ao final, uma
+perda de validação inferior à de treinamento ($8{,}380$ contra $9{,}459$),
+inversão do usual que, dado o tamanho do conjunto de validação (cinco exemplos,
+correspondentes a dois clipes já vistos em treinamento), é mais plausivelmente
+atribuível a ruído amostral do que a capacidade superior de generalização.
+Optou-se, por isso, por não afirmar nem descartar a ocorrência de sobreajuste,
+reportando apenas os valores medidos e a limitação que impede a análise.
+
+\section{Protocolo de Avaliação Objetiva}
+\label{sec:protocolo-avaliacao}
+
+A avaliação compara duas condições sobre o mesmo conjunto de quatro vídeos de
+teste, totalizando aproximadamente 109 segundos de fala: a condição
+\textbf{\textit{baseline}}, em que o tradutor de unidades é o \textit{checkpoint}
+UTUT pré-treinado, e a condição \textbf{ajustada}, em que ele é o
+\textit{checkpoint} produzido pelo ajuste fino. Como estabelecido na
+Seção~\ref{sec:treinamento}, todos os demais componentes do pipeline ---
+extração de unidades, predição de duração, síntese de áudio, renderização
+facial e codificação de locutor --- são idênticos nas duas condições. As oito
+saídas foram geradas sob a mesma versão do código e com o mesmo renderizador,
+variando exclusivamente o caminho do \textit{checkpoint} do tradutor. Qualquer
+diferença medida é, portanto, atribuível exclusivamente ao estágio de tradução.
+
+Essa disciplina experimental não é trivial de manter e, na primeira tentativa,
+não foi obtida: uma medição preliminar comparou saídas produzidas em momentos
+diferentes, sob versões distintas do código e com renderizadores distintos, o
+que confundia o efeito do \textit{checkpoint} com o das demais variáveis. Os
+resultados aqui reportados provêm de uma execução refeita sob controle
+adequado. Registra-se o episódio porque ele ilustra um risco concreto em
+avaliações de sistemas com múltiplos estágios pré-treinados: a diferença medida
+entre duas saídas só é atribuível ao componente de interesse se todo o restante
+do pipeline for demonstravelmente idêntico.
+
+Como verificação complementar, compararam-se também as faixas de áudio extraídas
+das oito saídas por meio de resumo criptográfico, procedimento que permite
+detectar identidade exata entre sinais e cujo resultado se mostrará determinante
+na interpretação (Seção~\ref{subsec:res-sincronia}).
+
+\subsection{Qualidade da Tradução: ASR-BLEU e WER}
+\label{subsec:protocolo-bleu}
+
+Sistemas de tradução fala-para-fala não produzem texto, o que impede a
+aplicação direta de métricas de tradução automática. A prática consolidada na
+literatura é o \textbf{ASR-BLEU}: transcreve-se automaticamente a fala gerada e
+calcula-se o BLEU \cite{papineni2002bleu} da transcrição contra uma referência
+textual. Adotou-se o modelo Whisper \cite{radford2023whisper} para a
+transcrição e a implementação \textit{sacreBLEU} \cite{post2018sacrebleu} para o
+cálculo, que padroniza tokenização e parâmetros e assegura comparabilidade entre
+trabalhos. Reporta-se adicionalmente a taxa de erro de palavra (WER) sobre as
+mesmas transcrições, obtida sem custo adicional.
+
+Uma limitação de método precisa ser declarada antes dos resultados. \textbf{Não
+existe tradução humana de referência} para os quatro vídeos de teste. Construiu-se,
+em seu lugar, uma \textbf{pseudo-referência}: o áudio original em português foi
+transcrito com o Whisper e o texto resultante traduzido para o inglês por um
+modelo de tradução automática multilíngue \cite{nllb2022}. Os valores absolutos
+de ASR-BLEU e WER aqui reportados não devem, por isso, ser lidos como medidas de
+qualidade de tradução em sentido estrito: eles incorporam os erros do
+reconhecimento de fala e da tradução automática que compõem a própria
+referência. A \textbf{comparação relativa} entre as duas condições permanece
+válida, uma vez que ambas são avaliadas contra exatamente a mesma
+pseudo-referência, e os erros desta afetam as duas igualmente.
+
+\subsection{Sincronia Labial: LSE-D e LSE-C}
+\label{subsec:protocolo-lse}
+
+A sincronia labial foi mensurada com as métricas \textbf{LSE-D}
+(\textit{Lip-Sync Error --- Distance}) e \textbf{LSE-C} (\textit{Lip-Sync
+Error --- Confidence}), introduzidas por \textcite{prajwal2020wav2lip} e
+calculadas a partir da rede SyncNet de \textcite{chung2016syncnet}. A SyncNet é
+treinada para projetar segmentos curtos de áudio e de vídeo em um espaço de
+representação comum, no qual pares sincronizados ficam próximos. A LSE-D é a
+distância mínima entre as duas representações --- valores menores indicam melhor
+sincronia --- e a LSE-C é a confiança dessa correspondência, para a qual valores
+maiores são melhores.
+
+O procedimento consistiu em rastrear a face em cada vídeo gerado e, sobre o
+recorte resultante, calcular a distância e a confiança em cada deslocamento
+temporal candidato, tomando o mínimo. As oito saídas (quatro vídeos em duas
+condições) foram processadas de forma idêntica.
+
+% Números desta seção: medição controlada de 01/08/2026, em que os dois
+% arms rodaram sob o mesmo código e o mesmo renderizador (LatentSync),
+% variando exclusivamente o --utut-path. Fontes primárias:
+% _relatorio_dissertacao/asr_bleu_results.json e syncnet_run.log.
+% Uma medição anterior (29/07) foi descartada por confundir checkpoint,
+% versão do código e renderizador — ver notas/pendencias.md.
+\section{Resultados}
+\label{sec:resultados-objetivos}
+
+\subsection{Qualidade da Tradução}
+\label{subsec:res-traducao}
+
+O Quadro~\ref{quad:res-bleu} apresenta os resultados de ASR-BLEU e WER.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:res-bleu}ASR-BLEU e WER por vídeo, nas duas condições.
+    BLEU: maior é melhor. WER: menor é melhor.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        & \multicolumn{2}{c}{\textbf{ASR-BLEU}} & \multicolumn{2}{c}{\textbf{WER}} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+        \textbf{Vídeo} & \textit{Baseline} & Ajustado & \textit{Baseline} & Ajustado \\
+        \midrule
+        Vídeo 1 & 49,40 & 49,40 & 0,500 & 0,500 \\
+        Vídeo 2 & 21,36 & 21,36 & 0,662 & 0,662 \\
+        Vídeo 3 & 7,12  & 7,12  & 0,829 & 0,829 \\
+        Vídeo 4 & 19,73 & 19,73 & 0,790 & 0,790 \\
+        \midrule
+        \textbf{Corpus} & 23,69 & 23,69 & --- & --- \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+O resultado é categórico: \textbf{as duas condições produzem valores idênticos em
+todas as métricas de tradução, em todos os quatro vídeos}. Não se trata de
+diferença pequena ou estatisticamente inconclusiva --- as transcrições
+automáticas das saídas dos dois modelos coincidem palavra por palavra, de modo
+que ASR-BLEU e WER assumem necessariamente os mesmos valores.
+
+A inspeção direta dos artefatos esclarece a origem dessa coincidência.
+Comparando as faixas de áudio extraídas das oito saídas, verifica-se que, para
+os \textbf{vídeos 1 e 3, o áudio gerado é bit a bit idêntico} nas duas
+condições: o modelo ajustado decodificou exatamente a mesma sequência de
+unidades discretas que o modelo pré-treinado. Nos vídeos 2 e 4 --- os dois mais
+longos da amostra, com 48,9 e 26,9 segundos contra 11,7 e 22,0 --- as faixas
+diferem, mas a divergência não altera uma única palavra na transcrição.
+
+Esse padrão é internamente coerente com o volume de ajuste documentado na
+Seção~\ref{sec:dinamica-treino}. Com 113 atualizações de gradiente sobre um
+modelo de 355,9 milhões de parâmetros, a perturbação nos pesos é pequena demais
+para deslocar a busca em feixe para um caminho de decodificação distinto em
+sequências curtas. À medida que a sequência se alonga, e o número de passos
+autorregressivos cresce, pequenas diferenças de probabilidade acumulam-se até
+produzir escolhas distintas --- sem, contudo, mudar o conteúdo lexical.
+
+Registre-se, por fim, que o vídeo 3 apresenta ASR-BLEU baixo em ambas as
+condições ($7{,}12$). Trata-se de um poema, no qual o pipeline erra
+sistematicamente substantivos incomuns e o nome próprio do autor. É uma
+fragilidade do sistema diante de vocabulário raro, comum às duas condições e
+alheia ao ajuste fino.
+
+\subsection{Sincronia Labial}
+\label{subsec:res-sincronia}
+
+O Quadro~\ref{quad:res-lse} apresenta os resultados de LSE-D e LSE-C.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:res-lse}LSE-D e LSE-C por vídeo, nas duas condições.
+    LSE-D: menor é melhor. LSE-C: maior é melhor. O asterisco assinala os
+    vídeos cujo áudio gerado é idêntico nas duas condições.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        & \multicolumn{2}{c}{\textbf{LSE-D}} & \multicolumn{2}{c}{\textbf{LSE-C}} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+        \textbf{Vídeo} & \textit{Baseline} & Ajustado & \textit{Baseline} & Ajustado \\
+        \midrule
+        Vídeo 1$^{*}$ & 10,371 & 10,148 & 3,803 & 3,999 \\
+        Vídeo 2 & 7,935  & 7,705  & 6,643 & 6,948 \\
+        Vídeo 3$^{*}$ & 8,477  & 8,346  & 5,193 & 5,602 \\
+        Vídeo 4 & 7,654 & 8,005   & 6,506 & 6,178 \\
+        \midrule
+        \textbf{Média} & 8,609 & 8,551 & 5,536 & 5,682 \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+Diferentemente da tradução, aqui os valores não coincidem: o modelo ajustado
+apresenta LSE-D menor e LSE-C maior em três dos quatro vídeos, invertendo-se no
+vídeo 4, e vence nas médias por $0{,}058$ em LSE-D e $0{,}146$ em LSE-C. Em
+todos os oito vídeos o deslocamento audiovisual detectado foi nulo, indicando
+ausência de defasagem sistemática entre áudio e imagem.
+
+Seria tentador reportar essa vantagem média como um efeito, ainda que pequeno,
+do ajuste fino sobre a sincronia. Os dados da subseção anterior mostram que essa
+leitura seria indevida, e o motivo é instrutivo o bastante para merecer
+destaque.
+
+Nos vídeos 1 e 3, assinalados com asterisco no Quadro~\ref{quad:res-lse},
+\textbf{o áudio das duas condições é bit a bit idêntico}. Não há, nesses casos,
+nenhuma diferença de conteúdo, de ritmo ou de duração que pudesse afetar a
+sincronia labial --- e, ainda assim, o LSE-D medido difere em $0{,}223$ no vídeo
+1 e em $0{,}131$ no vídeo 3, e o LSE-C difere em $0{,}196$ e $0{,}409$,
+respectivamente. Essa variação só pode ser atribuída à natureza estocástica do
+modelo de difusão empregado na renderização facial, que produz quadros distintos
+a cada execução mesmo sob entrada idêntica.
+
+Esses dois pares fornecem, portanto, uma estimativa empírica do
+\textbf{piso de ruído da medição}: da ordem de $0{,}13$ a $0{,}22$ para o LSE-D
+e de $0{,}20$ a $0{,}41$ para o LSE-C. A diferença média entre as condições
+--- $0{,}058$ e $0{,}146$ --- é \textbf{menor que esse piso em ambas as
+métricas}. A conclusão defensável é que o ajuste fino \textbf{não produziu efeito
+detectável sobre a sincronia labial}, e que a aparente vantagem observada nas
+médias é indistinguível da variabilidade do próprio renderizador.
+
+\begin{figure}[htb]
+    \caption{\label{fig:efeito-ruido}Efeito do ajuste fino sobre a sincronia
+    labial comparado ao piso de ruído do renderizador}
+    \begin{center}
+        \includegraphics[width=0.98\textwidth]{figuras/fig13_efeito_vs_ruido.pdf}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+Esse desfecho é o esperado a partir da arquitetura. Como estabelecido na
+Seção~\ref{subsec:isocronia-real}, quem determina a sincronia é o estágio de
+renderização, idêntico nas duas condições; o tradutor de unidades só poderia
+influenciá-la de forma indireta, alterando o conteúdo ou o ritmo da sequência
+que alimenta o renderizador. Como em metade da amostra ele não alterou nem uma
+coisa nem outra, não há mecanismo pelo qual um efeito pudesse se manifestar.
+
+Quanto ao patamar absoluto, os valores medidos (LSE-D entre $7{,}7$ e $10{,}4$;
+LSE-C entre $3{,}8$ e $7{,}0$) situam-se abaixo do que a literatura de geração
+labial dedicada reporta para métodos especializados
+\cite{prajwal2020wav2lip}, mas distantes da faixa que caracterizaria ausência
+de sincronia. É um resultado compatível com um sistema cujo objetivo é a
+tradução audiovisual completa, e não a sincronização labial isolada.
+
+\section{Síntese}
+\label{sec:sintese-quantitativa}
+
+Os resultados objetivos deste capítulo compõem um quadro internamente coerente,
+ainda que contrário à hipótese formulada no Capítulo~\ref{cap:introducao}:
+
+\begin{alineas}
+    \item a perda de validação diminuiu ao longo do ajuste fino ($11{,}318$
+    para $8{,}380$), mas essa medida não atesta generalização, dado o vazamento
+    integral entre as partições (Seção~\ref{sec:corpus});
+
+    \item a qualidade da tradução, medida por ASR-BLEU e WER contra uma
+    pseudo-referência, permaneceu \textbf{exatamente igual} nas duas condições,
+    em todos os quatro vídeos, com transcrições coincidentes palavra por
+    palavra;
+
+    \item em metade da amostra, o áudio gerado é \textbf{bit a bit idêntico}
+    entre as condições --- o modelo ajustado decodificou a mesma sequência de
+    unidades que o pré-treinado;
+
+    \item a diferença observada em sincronia labial é \textbf{menor que o piso
+    de ruído} do renderizador, estimado a partir dos próprios pares de áudio
+    idêntico, e portanto não constitui efeito detectável.
+\end{alineas}
+
+O achado central deste capítulo é a divergência entre o primeiro item e os
+demais: a métrica de treinamento melhorou enquanto a tarefa final permaneceu
+literalmente inalterada. Uma queda de $11{,}318$ para $8{,}380$ na perda de
+validação, obtida sobre exemplos que o modelo já havia visto em treinamento,
+não se traduziu em nenhuma diferença mensurável no comportamento do sistema.
+A interpretação desse resultado --- e o que ele permite concluir sobre a
+viabilidade da estratégia de adaptação adotada --- é objeto do capítulo de
+discussão.
+
+Registre-se ainda uma limitação que atravessa todas as conclusões acima e
+independe delas: com quatro vídeos e aproximadamente 109 segundos de fala, esta
+avaliação não tem poder estatístico para generalizar. O que ela estabelece com
+segurança é o comportamento do sistema sobre esta amostra, não uma propriedade
+do método em geral.

@@ -1,0 +1,410 @@
+\chapter{Discussão}
+\label{cap:discussao}
+
+Os dois capítulos anteriores reportaram medições. Este capítulo as interpreta.
+Organiza-se em torno de quatro tarefas: responder às perguntas que orientaram a
+pesquisa, explicar por que o resultado central foi nulo, confrontar esse
+resultado com a hipótese enunciada no Capítulo~\ref{cap:introducao} --- e, em
+particular, distinguir com cuidado o que foi refutado do que simplesmente não
+chegou a ser testado --- e, por fim, prestar contas das divergências entre o
+desenho projetado e o efetivamente executado.
+
+\section{Retomada das Perguntas de Pesquisa}
+\label{sec:retomada-qp}
+
+A questão central formulada na Seção~\ref{sec:questao-hipotese} foi decomposta,
+ao longo do desenvolvimento, em três perguntas operacionais, correspondentes aos
+três objetivos específicos. Responde-se a cada uma separadamente.
+
+\subsection{Sobre a construção do corpus}
+\label{subsec:resposta-qp1}
+
+\begin{destaque}
+\textbf{QP1}: É viável construir um corpus audiovisual pseudo-pareado para o
+português brasileiro, a partir de vídeos não rotulados, em volume suficiente
+para adaptar um modelo pré-treinado?
+\end{destaque}
+
+A resposta é \textbf{parcialmente afirmativa, com uma ressalva que a esvazia na
+prática}. O pipeline de engenharia de dados foi projetado, implementado e
+executado de ponta a ponta: coletou 523 vídeos em português, normalizou-os
+geometricamente segundo um protocolo estabelecido na literatura, gerou alvos
+sintéticos e produziu um conjunto binarizado pronto para treinamento. Nenhuma
+etapa técnica falhou.
+
+O que falhou foi a escala. Dos 523 vídeos coletados, apenas 23 receberam alvo
+sintético, e esses 23 correspondem a somente \textbf{cinco clipes-fonte
+distintos}, com sobreposição integral entre as partições de treinamento e
+validação (Seção~\ref{sec:corpus}). O corpus resultante não é pequeno: é
+insuficiente por uma ordem de grandeza para a finalidade a que se destinava.
+
+O diagnóstico dessa insuficiência é, contudo, mais útil que a constatação. O
+gargalo \textbf{não foi a coleta}. Havia 523 vídeos disponíveis contra 23 alvos
+gerados --- razão de aproximadamente 23 para 1 --- e a geração de alvos é uma
+operação puramente computacional, sem dependência de anotação humana, de
+plataforma externa ou de disponibilidade de dados. Trata-se de uma limitação de
+orçamento de execução, não de viabilidade metodológica. Em outras palavras: a
+QP1 permanece plausivelmente afirmativa, e a evidência produzida por esta
+pesquisa aponta com precisão onde investir para verificá-la.
+
+\subsection{Sobre o efeito do ajuste fino}
+\label{subsec:resposta-qp2}
+
+\begin{destaque}
+\textbf{QP2}: O ajuste fino fracamente supervisionado sobre esses dados melhora
+a qualidade da tradução em relação ao modelo pré-treinado aplicado diretamente?
+\end{destaque}
+
+A resposta é \textbf{não}, e a evidência é inequívoca. Sob comparação
+controlada --- mesmo código, mesmo renderizador, variando exclusivamente o
+\textit{checkpoint} do tradutor de unidades --- as duas condições produziram
+transcrições \textbf{idênticas palavra por palavra} nos quatro vídeos, com
+ASR-BLEU e WER consequentemente iguais. Em metade da amostra, o áudio gerado é
+\textbf{bit a bit idêntico}. Quanto à sincronia labial, a diferença medida
+situou-se \textbf{abaixo do piso de ruído} do próprio renderizador, estimado a
+partir dos pares de áudio idêntico (Seção~\ref{subsec:res-sincronia}).
+
+Convém ser preciso sobre a natureza desse ``não''. Não se trata de uma
+degradação, nem de uma melhora pequena demais para ser detectada com $n = 4$.
+Trata-se de \textbf{ausência de efeito}: em metade dos casos o modelo ajustado
+produziu exatamente a mesma saída que o modelo do qual partiu. Essa é uma
+afirmação mais forte, e mais informativa, do que a inconclusividade estatística
+que uma amostra de quatro vídeos normalmente autorizaria.
+
+\subsection{Sobre a percepção humana}
+\label{subsec:resposta-qp3}
+
+\begin{destaque}
+\textbf{QP3}: Os ganhos ou perdas objetivos se refletem na percepção de
+avaliadores humanos quanto à naturalidade e à sincronia?
+\end{destaque}
+
+Esta pergunta, tal como formulada, \textbf{tornou-se vazia pelo resultado da
+QP2}: não há ganhos nem perdas objetivos cuja correspondência perceptual
+pudesse ser verificada. O estudo de percepção, ademais, não incluiu condição de
+controle (Seção~\ref{subsec:estimulos}), o que impediria a comparação mesmo que
+houvesse efeito a comparar. Registre-se que, dado o resultado do
+Capítulo~\ref{cap:validacao-quantitativa}, um estudo comparativo entre as duas
+condições teria apresentado a 80 participantes, em metade dos casos,
+\textbf{exatamente o mesmo arquivo} sob dois rótulos distintos.
+
+O estudo produziu, contudo, dois resultados que não estavam no seu escopo
+original e que se revelaram mais valiosos que a comparação pretendida.
+
+O primeiro é um \textbf{perfil de qualidade do sistema}: inteligível (clareza
+3,48) e razoavelmente sincronizado (3,25), mas expressivamente pobre
+(naturalidade 3,01; preservação de tom e emoção 2,98, com quase 40\% de notas
+negativas). O sistema comunica conteúdo, não expressão.
+
+O segundo é uma \textbf{evidência de validade convergente}: o vídeo de menor
+ASR-BLEU é também o pior avaliado nas quatro dimensões perceptuais, e o de maior
+ASR-BLEU é o melhor avaliado (Seção~\ref{sec:res-videos}). Duas formas
+independentes de mensuração --- uma lexical e automática, outra perceptual e
+humana --- ordenam os extremos da amostra de modo idêntico. Esse resultado
+sustenta a validade do protocolo de avaliação construído nesta pesquisa,
+independentemente do desfecho nulo da QP2.
+
+\section{Por que o Resultado Foi Nulo}
+\label{sec:cadeia-causal}
+
+O achado mais desconcertante do Capítulo~\ref{cap:validacao-quantitativa} é a
+divergência entre a métrica de treinamento e a de tarefa: a perda de validação
+caiu de $11{,}318$ para $8{,}380$, enquanto o comportamento do sistema
+permaneceu literalmente inalterado. Explicar essa divergência exige separar duas
+causas independentes, ambas suficientes por si sós para produzir o resultado
+observado.
+
+\subsection{Insuficiência de otimização}
+\label{subsec:causa-otimizacao}
+
+A primeira causa é quantitativa, e sua cadeia é rastreável passo a passo:
+
+\begin{enumerate}
+    \item o corpus efetivo continha \textbf{18 exemplos de treinamento};
+    \item com lote de 16, cada época corresponde a aproximadamente uma única
+    atualização de gradiente;
+    \item ao final de 101 épocas, acumularam-se \textbf{113 atualizações} sobre
+    um modelo de 355,9 milhões de parâmetros;
+    \item o escalonamento previa aquecimento de 3000 atualizações, de modo que o
+    treinamento inteiro transcorreu dentro dos \textbf{primeiros 4\% da fase de
+    aquecimento}, com a taxa de aprendizado jamais atingindo o valor de pico
+    (Figura~\ref{fig:curva-lr});
+    \item a perturbação resultante nos pesos foi insuficiente para deslocar a
+    busca em feixe para um caminho de decodificação distinto em sequências
+    curtas --- daí o áudio bit a bit idêntico nos dois vídeos mais curtos, e a
+    divergência restrita aos dois mais longos, nos quais o maior número de
+    passos autorregressivos permite que diferenças ínfimas de probabilidade se
+    acumulem.
+\end{enumerate}
+
+Há uma ironia instrutiva nessa cadeia: os hiperparâmetros de escalonamento
+foram herdados de uma configuração concebida para \textit{corpora} de grande
+porte, e permaneceram adequados a ela. O que os tornou inadequados não foi um
+erro de escolha, mas a interação entre um valor razoável em abstrato e uma
+escala de dados três ordens de grandeza menor do que a pressuposta. É um modo de
+falha silencioso: nenhuma etapa emite erro, todas as métricas de treinamento se
+comportam plausivelmente, e o resultado é um modelo que não foi, em sentido
+efetivo, treinado.
+
+Quanto à queda da perda de validação, ela é explicável sem recurso a
+aprendizado: como \textbf{100\% do conteúdo único da partição de validação
+também estava na de treinamento} (Seção~\ref{sec:corpus}), essa métrica não mede
+generalização. Ela mede ajuste a exemplares repetidos, e cair de $11{,}3$ para
+$8{,}4$ nessas condições é compatível com memorização parcial de um punhado de
+sequências --- um efeito que não se propaga a nenhuma saída observável.
+
+\subsection{O teto da auto-destilação}
+\label{subsec:causa-circularidade}
+
+A segunda causa é qualitativa e independe inteiramente da primeira: mesmo que o
+treinamento houvesse acumulado atualizações suficientes, o sinal de supervisão
+disponível impunha um teto.
+
+Os alvos do corpus pseudo-paralelo foram gerados pelo próprio
+\textit{checkpoint} pré-treinado que serviu de inicialização ao ajuste fino
+(Seção~\ref{subsec:pseudo-labels}). O modelo foi, portanto, otimizado para
+reproduzir suas próprias saídas anteriores. É uma configuração de
+auto-destilação em que o professor e o aluno são \textbf{o mesmo modelo, com a
+mesma capacidade}.
+
+Cabe aqui uma precisão importante, porque a literatura de \textit{self-training}
+documenta casos em que o aluno supera o professor \cite{he2020selftraining}.
+Esses casos, contudo, dependem de mecanismos ausentes nesta configuração:
+injeção de ruído no aluno, aumento de dados, filtragem por confiança dos
+pseudo-rótulos, ou aluno de maior capacidade. Nenhum foi empregado aqui. Sem
+qualquer dessas fontes de assimetria entre professor e aluno, o ponto fixo do
+procedimento é o próprio modelo inicial --- e o comportamento observado, em que
+o modelo ajustado reproduz exatamente a saída do pré-treinado, é precisamente o
+que se esperaria de um sistema já muito próximo desse ponto fixo.
+
+Há ainda um efeito colateral a registrar: erros sistemáticos do modelo original
+entram no treinamento com estatuto de rótulo correto. A corrupção de nomes
+próprios e vocabulário raro, observada em ambas as condições no vídeo 3, é
+exatamente o tipo de erro que a auto-destilação tenderia a \textbf{reforçar}, e
+não a corrigir, caso o treinamento tivesse tido efeito mensurável.
+
+\subsection{Ausência de efeito não é refutação da hipótese}
+\label{subsec:nao-refutacao}
+
+A distinção que se segue é a mais importante deste capítulo, e é a que separa um
+resultado negativo informativo de uma conclusão indevida.
+
+A hipótese enunciada na Seção~\ref{sec:questao-hipotese} afirma que a integração
+da modalidade visual, partindo de representações autossupervisionadas e ajustada
+sobre corpus pseudo-paralelo, atua como mecanismo de desambiguação fonética e
+como âncora temporal para a isocronia. \textbf{Os resultados desta pesquisa não
+refutam essa hipótese. Eles não a testam.}
+
+Três razões sustentam essa afirmação:
+
+\begin{alineas}
+    \item \textbf{O ajuste fino não ocorreu em sentido efetivo.} Com 113
+    atualizações dentro da fase de aquecimento, o experimento não submeteu a
+    hipótese a nenhuma condição de teste: mediu-se o efeito de uma intervenção
+    que, materialmente, não foi aplicada.
+
+    \item \textbf{A contribuição da modalidade visual nunca foi isolada.} A
+    fusão multimodal ocorre inteiramente dentro do extrator de unidades
+    pré-treinado, que permaneceu congelado (Seção~\ref{subsubsec:early-fusion}).
+    Nenhuma condição experimental deste trabalho contrastou o sistema
+    audiovisual com um equivalente exclusivamente acústico --- contraste que a
+    hipótese exige e que a literatura revisada emprega
+    \cite{huang2023avtranspeech,han2024xlavsr}.
+
+    \item \textbf{A robustez a ruído não foi avaliada.} Nenhum estímulo foi
+    submetido a degradação acústica controlada, oclusão facial ou variação de
+    iluminação. A cláusula da hipótese relativa a ambientes ruidosos permanece
+    integralmente não examinada.
+\end{alineas}
+
+O que esta pesquisa estabelece, portanto, não é que a estratégia proposta
+falhe --- é que \textbf{a estratégia, executada nas condições de escala e
+supervisão aqui documentadas, não produz efeito}. A distinção não é retórica:
+ela determina que a hipótese permanece aberta e que o caminho para testá-la está
+identificado com precisão incomum, justamente porque as causas do resultado nulo
+puderam ser rastreadas.
+
+\section{Sobre a Isocronia}
+\label{sec:discussao-isocronia}
+
+Um esclarecimento à parte é devido quanto à isocronia, que dá título a esta
+dissertação e ocupa lugar central na questão de pesquisa.
+
+O desenho original supunha que o alinhamento temporal seria uma propriedade
+\textbf{aprendida}, imposta por uma restrição de monotonicidade na função de
+perda (Seção~\ref{subsec:isocronia-ctc}). A investigação da arquitetura
+efetivamente empregada revelou que ela obtém a isocronia por outra via: um
+preditor de duração interno ao vocoder expande a sequência de unidades, e esse
+mesmo tensor expandido condiciona simultaneamente a síntese de áudio e a de
+vídeo, sob razão fixa de duas unidades por quadro
+(Seção~\ref{subsec:isocronia-real}). O alinhamento é \textbf{construído, não
+aprendido}: não pode ser violado porque as duas modalidades derivam do mesmo
+dado.
+
+Essa constatação tem duas consequências, uma metodológica e outra conceitual.
+
+A metodológica é que \textbf{nenhuma intervenção no tradutor de unidades poderia
+alterar significativamente a sincronia}, e o resultado da
+Seção~\ref{subsec:res-sincronia} confirma-o: o efeito medido é menor que o ruído
+do renderizador. Trata-se de um caso em que a arquitetura permite prever o
+resultado experimental antes de medi-lo --- e em que a medição, feita com o
+controle adequado, valida a previsão.
+
+A conceitual é mais interessante. A dissertação partiu do pressuposto, herdado
+da revisão de literatura, de que a isocronia constitui um problema de otimização
+a ser resolvido. Para a classe de arquiteturas baseadas em unidades discretas
+com predição de duração, ela é antes um problema \textbf{já resolvido por
+construção} --- o que desloca a questão relevante. A pergunta pertinente para
+sistemas dessa família não é ``como garantir que áudio e vídeo estejam
+alinhados'', mas ``como fazer com que a duração prevista corresponda à duração
+prosodicamente adequada na língua alvo''. As notas baixas em preservação de tom
+e emoção (2,98) e a observação, feita por um avaliador nativo, sobre a ausência
+de pausas de respiração (Seção~\ref{subsec:avaliador-qualificado}) apontam
+exatamente para essa questão deslocada.
+
+\section{Prestação de Contas: Desenho Projetado e Desenho Executado}
+\label{sec:prestacao-contas}
+
+Os objetivos e as contribuições enunciados no Capítulo~\ref{cap:introducao}
+foram mantidos em sua formulação original, como enquadramento \textit{a priori}
+da pesquisa. Três divergências entre o que foi projetado e o que foi executado
+precisam ser reconhecidas explicitamente.
+
+\subsection{De \textit{pseudo-labels} textuais a auto-destilação}
+
+O objetivo específico 1 previa ``geração de \textit{pseudo-labels}'', supondo
+transcrição automática da fala e uso do texto resultante como supervisão. O
+pipeline implementado \textbf{não emprega texto em nenhuma etapa}: é
+integralmente \textit{textless}, operando sobre unidades discretas, e os alvos
+são vídeos sintetizados pelo próprio modelo
+(Seção~\ref{subsec:pseudo-labels}).
+
+A mudança não foi arbitrária. A arquitetura AV2AV adotada opera sobre unidades
+discretas por construção \cite{choi2024av2av,kim2023utut}; introduzir uma etapa
+textual exigiria reintroduzir precisamente a cascata que o
+Capítulo~\ref{cap:revisao} identificou como fonte de propagação de erros e de
+perda de informação paralinguística. A supervisão textual era incompatível com a
+solução escolhida. O que deve ser registrado é que a substituição trocou um
+problema conhecido --- erro de transcrição --- por outro, a circularidade
+discutida na Seção~\ref{subsec:causa-circularidade}, cuja gravidade só ficou
+evidente ao final.
+
+\subsection{Do Conformer ao modelo pré-treinado}
+
+A primeira contribuição esperada mencionava ``arquitetura AV-S2ST baseada em
+Conformer''. Um tradutor de unidades com codificador Conformer foi de fato
+implementado e treinado (Seção~\ref{sec:iteracao-conformer}), mas foi abandonado
+em favor da transferência de aprendizado a partir de um modelo pré-treinado,
+cujo codificador é um \textit{Transformer} convencional.
+
+A justificativa é a mesma que atravessa todo este capítulo: com o volume de
+dados efetivamente disponível, treinar do zero --- ainda que um modelo de porte
+modesto --- não era viável, e o viés indutivo favorável do Conformer não
+compensa a ausência de conhecimento prévio sobre a tarefa. Registre-se, porém,
+que essa decisão foi tomada \textbf{por diagnóstico, não por comparação
+empírica}: não há, nos dados desta pesquisa, evidência de que o Conformer seria
+inferior sob igualdade de condições. A contribuição, tal como enunciada, não foi
+entregue.
+
+\subsection{A robustez a ruído não foi avaliada}
+
+A terceira contribuição esperada prometia ``demonstração empírica de que a
+modalidade visual confere robustez ao modelo, atuando como desambiguador
+fonético em situações com alto ruído estrutural acústico ou oclusões parciais da
+face''.
+
+Essa demonstração \textbf{não foi realizada}. Nenhum experimento deste trabalho
+submeteu o sistema a ruído acústico controlado ou a oclusão facial, e nenhuma
+condição contrastou o desempenho audiovisual com um equivalente unimodal. A
+contribuição não foi entregue, e não há resultado parcial que a sustente. A
+literatura revisada reporta ganhos substanciais nesse eixo
+\cite{huang2023avtranspeech,han2024xlavsr}, mas esta pesquisa não os replicou
+nem os testou.
+
+Registre-se, como observação incidental e não como evidência, que a única
+menção a esse eixo em toda a coleta veio do campo aberto do estudo de percepção:
+a observação de que a sincronia se degrada em falantes com o lábio superior
+coberto por barba ou bigode --- uma hipótese sobre oclusão que permanece não
+testada.
+
+\section{O Que o Trabalho Efetivamente Contribui}
+\label{sec:contribuicao-real}
+
+Reconhecidas as três divergências, cabe explicitar o que a pesquisa entrega.
+
+\textbf{Um pipeline completo e documentado de construção de corpus audiovisual
+para o português a partir de vídeos não rotulados}, incluindo ingestão
+resiliente, normalização geométrica da região labial, geração automática de
+alvos e preparação para treinamento. O artefato existe, executa e está
+documentado com detalhe suficiente para reprodução.
+
+\textbf{Um protocolo de avaliação multidimensional instrumentado e validado.} As
+quatro métricas objetivas foram implementadas e executadas sob comparação
+controlada, e o estudo de percepção com 80 participantes demonstrou
+\textbf{validade convergente} com elas nos extremos da amostra. O protocolo é
+reutilizável e sua validade tem sustentação empírica.
+
+\textbf{Uma caracterização precisa das condições sob as quais a estratégia de
+adaptação não funciona.} Este é o resultado de maior valor científico, e é um
+resultado negativo. A pesquisa não apenas constata a ausência de efeito: ela
+rastreia a cadeia causal até dois fatores independentes e quantificados ---
+insuficiência de otimização, com o número exato de atualizações e sua posição no
+escalonamento, e circularidade da supervisão, com a identificação do mecanismo
+que a torna estéril nesta configuração específica. Um trabalho subsequente sabe
+exatamente o que corrigir e por quê.
+
+\textbf{Um método de estimação do piso de ruído em avaliações de sincronia
+labial.} A constatação de que pares de áudio idêntico produzem medidas de LSE-D
+distintas, e o uso dessa variação como referência para julgar a significância de
+diferenças observadas, é um procedimento simples e generalizável a qualquer
+avaliação de sistemas com renderização estocástica. Não é uma contribuição
+prevista, mas é transferível.
+
+\section{Limitações do Instrumental de Avaliação}
+\label{sec:limitacoes-metricas}
+
+Uma lacuna atravessa as quatro métricas objetivas empregadas e merece registro
+próprio, por ser a única dimensão em que avaliação automática e percepção humana
+divergem sistematicamente.
+
+ASR-BLEU e WER medem fidelidade lexical; LSE-D e LSE-C medem alinhamento
+temporal. Nenhuma delas captura \textbf{congruência emocional} --- se a fala
+gerada preserva a carga afetiva do original. É precisamente a dimensão pior
+avaliada no estudo de percepção (2,98, com quase 40\% de notas negativas) e a
+mais citada nos comentários abertos, com participantes descrevendo o timbre como
+``robótico'' e ``metálico'' e notando a ausência de variação de tom.
+
+Um sistema pode, portanto, obter ASR-BLEU elevado e LSE-D baixo produzindo fala
+que ouvintes rejeitam. As métricas consagradas na literatura de tradução
+fala-para-fala são cegas exatamente ao aspecto que a avaliação humana mais
+penaliza --- e essa cegueira é uma limitação do campo, não deste trabalho, ainda
+que aqui se manifeste com clareza. A construção de uma métrica objetiva de
+congruência emocional, possivelmente por reconhecimento automático de emoção
+aplicado em paralelo às faixas de origem e destino, é uma direção de pesquisa
+que este trabalho não perseguiu mas cuja necessidade documenta empiricamente.
+
+\section{Implicações Éticas e Legais}
+\label{sec:implicacoes-eticas}
+
+Ainda que o sistema avaliado não tenha demonstrado ganho sobre o modelo
+pré-treinado, o artefato construído é funcional e as questões que ele levanta são
+independentes de seu desempenho.
+
+O pipeline de coleta trata dados pessoais --- voz e imagem de falantes
+identificáveis --- amparado na hipótese legal de realização de estudos por órgão
+de pesquisa, com as salvaguardas de minimização, não redistribuição e finalidade
+restrita descritas na Seção~\ref{subsec:lgpd}. Duas pendências permanecem: a
+submissão do protocolo de coleta ao comitê de ética institucional, e o
+reconhecimento de que dados biométricos faciais recebem, na legislação
+brasileira, regime de proteção mais estrito que o adotado nesta pesquisa.
+
+Quanto ao uso dual, a tecnologia aqui empregada é, em seus componentes, a mesma
+que sustenta a geração de vídeo sintético de pessoas reais. O sistema incorpora
+identificação explícita das saídas como conteúdo sintético, mas essa medida é
+frágil: depende da boa-fé de quem executa o pipeline e não sobrevive a
+recodificação. O estudo de percepção oferece, aliás, um dado desconfortável a
+esse respeito --- a clareza foi avaliada em 3,48 e a sincronia em 3,25, com
+mediana 4 e 3 respectivamente, o que indica que uma fração relevante dos
+participantes considerou o resultado convincente. A qualidade insuficiente para
+uso profissional não é, evidentemente, garantia de qualidade insuficiente para
+engano.

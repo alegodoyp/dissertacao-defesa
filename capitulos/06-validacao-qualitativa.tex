@@ -1,0 +1,423 @@
+\chapter{Validação Qualitativa}
+\label{cap:validacao-qualitativa}
+
+As métricas objetivas do capítulo anterior mensuram fidelidade semântica e
+alinhamento temporal, mas não capturam a experiência de quem assiste ao vídeo
+dublado. Uma tradução pode ser semanticamente correta e temporalmente alinhada e
+ainda assim soar artificial, cansativa ou desconfortável. Este capítulo reporta
+um estudo de percepção conduzido com falantes de português, destinado a
+verificar como o sistema é avaliado por seres humanos e se os padrões
+observados nas métricas automáticas encontram correspondência subjetiva.
+
+\section{Protocolo do Estudo}
+\label{sec:protocolo-mos}
+
+O desenho seguiu a metodologia \textit{Mean Opinion Score} (MOS), padronizada
+pela recomendação P.800 da União Internacional de Telecomunicações
+\cite{itu1996p800} para avaliação subjetiva de qualidade de transmissão de voz
+e amplamente adotada na literatura de síntese e tradução de fala. Cada
+participante avaliou os mesmos quatro vídeos empregados na avaliação objetiva,
+atribuindo notas em escala Likert de 1 a 5 --- em que 1 corresponde à pior
+avaliação e 5 à melhor --- em quatro dimensões:
+
+\begin{alineas}
+    \item \textbf{Naturalidade da voz}: quão natural soa a fala em inglês;
+    \item \textbf{Preservação de tom e emoção}: quão bem a carga expressiva do
+    original foi mantida;
+    \item \textbf{Clareza da pronúncia}: inteligibilidade da fala gerada;
+    \item \textbf{Sincronia}: alinhamento entre o áudio e os movimentos
+    labiais.
+\end{alineas}
+
+O instrumento foi aplicado por formulário eletrônico, com participação
+voluntária e anônima, precedido de termo de consentimento e de orientação para
+realização em ambiente silencioso. Coletaram-se ainda três variáveis de
+caracterização: nível de compreensão de inglês, dispositivo de reprodução de
+áudio e faixa etária.
+
+\subsection{Estímulos}
+\label{subsec:estimulos}
+
+Os estímulos foram as saídas do \textbf{modelo ajustado}, produzidas pelo
+pipeline completo na direção português--inglês. Os vídeos originais continham
+legendas queimadas na imagem, que foram cobertas por um retângulo opaco na
+região inferior do quadro antes da aplicação --- decisão metodológica destinada
+a evitar que a leitura da legenda contaminasse o julgamento de inteligibilidade
+e de sincronia. A remoção das legendas não afeta o processamento do modelo, que
+opera exclusivamente sobre a região labial recortada.
+
+Três limitações do protocolo precisam ser declaradas, e nenhuma delas é
+recuperável a posteriori.
+
+A primeira, e mais consequente, é a \textbf{ausência de uma condição de
+controle}. O estudo apresentou apenas as saídas do modelo ajustado; não houve
+comparação pareada com o modelo pré-treinado nem com o vídeo original. Em
+consequência, os resultados deste capítulo caracterizam a percepção do sistema
+tal como ele é, mas \textbf{não permitem atribuir a percepção ao efeito do
+ajuste fino}. Registre-se, contudo, que a avaliação objetiva do
+Capítulo~\ref{cap:validacao-quantitativa} tornou essa limitação largamente
+inócua: como as duas condições produzem transcrições idênticas e, em metade da
+amostra, áudio bit a bit idêntico, um estudo de percepção comparativo entre elas
+teria, quase certamente, medido apenas ruído.
+
+A segunda é que os estímulos foram renderizados com o \textbf{renderizador
+nativo} do estágio \textit{unit2av}, que opera a $96 \times 96$ pixels na
+região labial, e não com o renderizador por difusão em resolução mais alta
+empregado na avaliação objetiva. As notas de sincronia deste capítulo e os
+valores de LSE-D e LSE-C do capítulo anterior incidem, portanto, sobre
+renderizações distintas do mesmo sistema, e \textbf{não devem ser
+correlacionadas diretamente}. Essa restrição não se aplica às dimensões de
+naturalidade, tom e clareza, que dependem apenas da faixa de áudio --- idêntica
+em ambos os casos.
+
+A terceira é a exposição única: cada vídeo foi avaliado uma só vez por
+participante, sem repetição nem apresentação em ordem aleatorizada, o que impede
+controlar efeitos de ordem e de fadiga.
+
+\section{Perfil da Amostra}
+\label{sec:perfil-amostra}
+
+Obtiveram-se \textbf{80 respostas completas}, coletadas ao longo de seis dias.
+Com quatro vídeos e quatro dimensões por vídeo, o conjunto totaliza 1278
+julgamentos individuais. O Quadro~\ref{quad:perfil} sintetiza a composição da
+amostra.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:perfil}Composição da amostra ($n = 80$).}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}llcc@{}}
+        \toprule
+        \textbf{Variável} & \textbf{Categoria} & \textbf{$n$} & \textbf{\%} \\
+        \midrule
+        \multirow{4}{*}{Compreensão de inglês}
+          & Avançado / Fluente & 43 & 53,8 \\
+          & Intermediário      & 27 & 33,8 \\
+          & Básico             &  7 &  8,8 \\
+          & Nativo             &  3 &  3,8 \\
+        \addlinespace
+        \multirow{3}{*}{Dispositivo de áudio}
+          & Alto-falante do celular          & 53 & 66,3 \\
+          & Fones de ouvido                  & 19 & 23,8 \\
+          & Alto-falantes de computador      &  8 & 10,0 \\
+        \addlinespace
+        \multirow{5}{*}{Faixa etária}
+          & 25--34       & 43 & 53,8 \\
+          & 60 ou mais   & 18 & 22,5 \\
+          & 35--44       & 10 & 12,5 \\
+          & 45--59       &  8 & 10,0 \\
+          & 18--24       &  1 &  1,3 \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+Duas características dessa composição terão consequência analítica e são
+retomadas na Seção~\ref{sec:vieses-amostra}: dois terços dos participantes
+ouviram os estímulos pelo alto-falante do telefone celular, e apenas três são
+falantes nativos de inglês.
+
+\section{Resultados por Dimensão}
+\label{sec:res-dimensoes}
+
+O Quadro~\ref{quad:mos-dimensao} apresenta as estatísticas agregadas de cada
+dimensão, considerando os quatro vídeos em conjunto.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:mos-dimensao}Notas por dimensão, agregando os quatro
+    vídeos. Escala de 1 (pior) a 5 (melhor).}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        \textbf{Dimensão} & \textbf{Média} & \textbf{Mediana} &
+        \textbf{Desvio-padrão} & \textbf{$n$} \\
+        \midrule
+        Clareza da pronúncia        & 3,48 & 4,0 & 1,12 & 320 \\
+        Sincronia                   & 3,25 & 3,0 & 1,25 & 320 \\
+        Naturalidade da voz         & 3,01 & 3,0 & 1,22 & 318 \\
+        Preservação de tom e emoção & 2,98 & 3,0 & 1,24 & 320 \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\begin{figure}[htb]
+    \caption{\label{fig:likert}Distribuição das notas atribuídas em cada
+    dimensão}
+    \begin{center}
+        \includegraphics[width=0.98\textwidth]{figuras/fig14_likert_dimensoes.pdf}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+O ordenamento é consistente e informativo. A \textbf{clareza} é a dimensão mais
+bem avaliada (média 3,48; mediana 4), com 53,2\% das notas em 4 ou 5: o sistema
+produz fala inteligível. A \textbf{sincronia} vem em seguida (3,25). Já a
+\textbf{naturalidade} (3,01) e sobretudo a \textbf{preservação de tom e emoção}
+(2,98) ficam na fronteira do ponto médio da escala, com 38,2\% das notas em 1 ou
+2 nesta última.
+
+O diagnóstico é claro: \textbf{o sistema comunica o conteúdo, mas não a
+expressão}. O ouvinte entende o que está sendo dito e percebe correspondência
+razoável com os lábios, mas não reconhece na fala gerada a carga afetiva do
+original. Esse resultado converge com uma limitação técnica já documentada na
+Seção~\ref{subsubsec:decoder}: o vocoder condicionado a unidades opera em banda
+estreita, e a representação por unidades discretas, embora vantajosa para o
+controle temporal, descarta boa parte da informação prosódica e paralinguística
+do sinal original.
+
+\section{Resultados por Vídeo}
+\label{sec:res-videos}
+
+O Quadro~\ref{quad:mos-video} desagrega as notas por vídeo.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:mos-video}Notas médias por vídeo e dimensão.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        \textbf{Vídeo} & \textbf{Naturalidade} & \textbf{Tom/Emoção} &
+        \textbf{Clareza} & \textbf{Sincronia} & \textbf{Média} \\
+        \midrule
+        Vídeo 1 & 2,95 & 2,96 & 3,84 & 3,70 & \textbf{3,36} \\
+        Vídeo 2 & 3,14 & 3,11 & 3,38 & 3,02 & 3,16 \\
+        Vídeo 3 & 2,86 & 2,89 & 2,98 & 2,98 & \textbf{2,93} \\
+        Vídeo 4 & 3,10 & 2,96 & 3,73 & 3,31 & 3,28 \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\begin{figure}[htb]
+    \caption{\label{fig:convergencia}Nota média do estudo de percepção em
+    função do ASR-BLEU, por vídeo}
+    \begin{center}
+        \includegraphics[width=0.72\textwidth]{figuras/fig15_convergencia_mos_bleu.pdf}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+O achado mais relevante desta seção é uma \textbf{convergência entre avaliação
+subjetiva e objetiva}. O vídeo 3 é o pior avaliado em \textbf{todas as quatro
+dimensões}, com média geral de 2,93 --- e é exatamente o vídeo que registrou o
+menor ASR-BLEU do conjunto (7,12 contra 49,40 do vídeo 1), conforme o
+Quadro~\ref{quad:res-bleu}. Trata-se de um poema, no qual o sistema erra
+sistematicamente vocabulário raro e nomes próprios. O vídeo 1, por sua vez,
+lidera tanto o ASR-BLEU quanto a média perceptual.
+
+Essa correspondência é uma evidência de \textbf{validade convergente} do
+protocolo: duas formas independentes de mensuração --- uma automática, baseada
+em transcrição e comparação lexical; outra humana, baseada em julgamento
+perceptual --- ordenam os extremos da amostra da mesma maneira. Os vídeos 2 e 4
+invertem posições entre as duas medidas, mas suas notas estão próximas o
+bastante (3,16 e 3,28) para que a inversão não seja interpretável com $n = 4$.
+
+\section{Análise dos Comentários}
+\label{sec:comentarios}
+
+Doze participantes preencheram o campo aberto. Embora não constituam amostra
+representativa, os comentários identificam mecanismos específicos por trás das
+notas e, em vários casos, confirmam limitações que haviam sido levantadas por
+via técnica.
+
+\textbf{Timbre sintético e ausência de prosódia.} O comentário mais detalhado,
+de um participante nativo em inglês, aponta que a naturalidade se perde porque
+a voz soa ``robótica'' e ``metálica'', sem preservação de variações de tom e
+--- observação particularmente aguda --- \textbf{sem pausas de respiração},
+notando que português e inglês distribuem essas pausas de forma distinta. Essa
+percepção corresponde diretamente à limitação de banda do vocoder e à ausência,
+no pipeline, de qualquer modelagem explícita de pausas.
+
+\textbf{Oclusão do lábio superior.} O mesmo participante observa que a sincronia
+se degrada em falantes com barba ou bigode cobrindo o lábio superior. É uma
+hipótese verificável e coerente com a arquitetura: a extração da região de
+interesse (Seção~\ref{subsec:extracao-visual}) pressupõe visibilidade dos
+contornos labiais, e a oclusão pilosa degrada tanto a detecção quanto a
+renderização.
+
+\textbf{Efeito da idade e do timbre do falante.} Dois participantes associaram
+pior desempenho a falantes mais velhos ou de voz rouca. Como o corpus de
+pré-treino do sistema é dominado por bases de fala de perfil demográfico
+distinto, é uma hipótese plausível --- e não testada nesta amostra, que não
+permite estratificação por falante.
+
+\textbf{Artefatos visuais de composição.} Dois comentários mencionam
+especificamente a percepção de manipulação na imagem: ``\textit{blur} de
+superimposição'' e alteração facial perceptível. Isso reflete a etapa de
+composição, em que o recorte labial gerado é reinserido no quadro original ---
+processo que, na resolução nativa, deixa transição visível.
+
+\textbf{Clonagem de voz.} Um participante registra que as vozes ``não são muito
+semelhantes às originais'', mas ressalva que estão ``melhores que as que
+normalmente ouvimos'' em sistemas de IA. É uma avaliação relativa favorável ao
+codificador de locutor, ainda que aquém da preservação plena de identidade.
+
+\textbf{Sugestão de reformulação do objetivo.} Um comentário propõe que a
+dublagem não tente imitar o tom do original, mas simule uma entonação nativa da
+língua alvo. A observação toca em uma questão de projeto que a literatura de
+dublagem automática efetivamente disputa --- preservação de identidade contra
+naturalidade na língua de destino --- e é retomada como direção de trabalho
+futuro.
+
+\section{Vieses da Amostra}
+\label{sec:vieses-amostra}
+
+Duas estratificações da amostra revelam vieses que atuam na mesma direção, e
+ambos sugerem que as médias reportadas estão \textbf{superestimadas}.
+
+\begin{quadro}[htb]
+    \caption{\label{quad:vieses}Notas médias segundo dispositivo de reprodução
+    e nível de compreensão de inglês.}
+    \centering
+    \footnotesize
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Dispositivo de áudio} & \textbf{$n$} &
+        \textbf{Naturalidade} & \textbf{Sincronia} \\
+        \midrule
+        Alto-falantes de computador & 8  & 3,34 & 3,53 \\
+        Alto-falante do celular     & 53 & 3,07 & 3,34 \\
+        Fones de ouvido             & 19 & \textbf{2,72} & \textbf{2,88} \\
+        \midrule
+        \textbf{Nível de inglês} & \textbf{$n$} & \multicolumn{2}{c}{\textbf{Clareza}} \\
+        \midrule
+        Básico             &  7 & \multicolumn{2}{c}{\textbf{4,32}} \\
+        Intermediário      & 27 & \multicolumn{2}{c}{3,41} \\
+        Avançado / Fluente & 43 & \multicolumn{2}{c}{3,40} \\
+        Nativo             &  3 & \multicolumn{2}{c}{3,33} \\
+        \bottomrule
+    \end{tabular}
+    \fonteautor
+\end{quadro}
+
+\begin{figure}[htb]
+    \caption{\label{fig:vieses}Notas médias segundo a condição de escuta e a
+    competência declarada em inglês}
+    \begin{center}
+        \includegraphics[width=0.98\textwidth]{figuras/fig16_vieses_amostra.pdf}
+    \end{center}
+    \fonteautor
+\end{figure}
+
+\textbf{Dispositivo de reprodução.} Participantes que usaram fones de ouvido
+atribuíram notas \textbf{sistematicamente mais baixas} --- 2,72 em naturalidade
+contra 3,07 no alto-falante do celular, e 2,88 contra 3,34 em sincronia. A
+leitura mais plausível é que a reprodução de melhor qualidade e o isolamento
+acústico expõem artefatos que o alto-falante do telefone mascara. Como
+\textbf{dois terços da amostra ouviram pelo celular}, a condição de escuta
+predominante foi a mais indulgente disponível, e as médias gerais deste capítulo
+provavelmente superestimam a qualidade percebida em condições de audição
+atentas.
+
+\textbf{Competência na língua alvo.} A nota de clareza decresce
+monotonicamente com o domínio do inglês: 4,32 entre participantes de nível
+básico, contra 3,40 entre avançados e 3,33 entre nativos. O padrão é
+consistente com a interpretação de que \textbf{ouvintes com menor competência na
+língua alvo têm menor capacidade de detectar erros de pronúncia e de escolha
+lexical}, avaliando como clara uma fala cujos desvios não conseguem
+identificar. Com apenas três nativos, a estimativa mais confiável está entre os
+falantes avançados --- e ela é inferior à média geral.
+
+Ambos os vieses recomendam que as notas deste capítulo sejam lidas como
+\textbf{limite superior} da qualidade percebida, e não como estimativa central.
+
+\subsection{Um Julgamento Qualificado e o Limite do Argumento Amostral}
+\label{subsec:avaliador-qualificado}
+
+% NOTA DE REVISÃO: esta subseção apoia-se em um único respondente (n = 1).
+% O texto foi deliberadamente escrito para extrair dela apenas o que é
+% defensável — o conteúdo diagnóstico do comentário, verificável contra a
+% arquitetura — e não uma inferência sobre falantes nativos como grupo,
+% que os próprios dados refutam. Preservar essa distinção em qualquer
+% reescrita: é exatamente o ponto que uma banca testaria.
+
+A amostra inclui três falantes nativos de inglês, e o comportamento deles é
+instrutivo justamente por \textbf{não} ser homogêneo: suas notas médias, sobre o
+conjunto das dezesseis avaliações, foram de $1{,}44$, $1{,}88$ e $4{,}56$. Os
+dois primeiros estão entre os avaliadores mais severos de toda a amostra; o
+terceiro, entre os mais generosos. Com $n = 3$, portanto, \textbf{não há
+qualquer conclusão possível sobre falantes nativos como grupo}, e a dispersão
+observada desaconselha tratar a competência linguística como preditor
+individual, ainda que a tendência agregada da
+Seção~\ref{sec:vieses-amostra} aponte nessa direção.
+
+Vale, contudo, examinar separadamente o participante de menor média ($1{,}44$),
+que se situa no primeiro percentil da distribuição --- apenas dois dos oitenta
+respondentes avaliaram o sistema tão severamente. Ele é também o único da
+amostra a reunir simultaneamente as duas condições mais exigentes identificadas
+na seção anterior: competência nativa na língua alvo e escuta por fones de
+ouvido.
+
+O que torna esse julgamento relevante não é a nota, e sim o \textbf{conteúdo
+diagnóstico} do comentário que o acompanha. Trata-se do único participante que,
+em vez de avaliar o resultado, identificou mecanismos --- e os três que ele
+apontou são verificáveis de forma independente contra a arquitetura descrita no
+Capítulo~\ref{cap:pipeline}:
+
+\begin{alineas}
+    \item timbre ``robótico'' e ``metálico'', atribuível à banda estreita do
+    vocoder condicionado a unidades (Seção~\ref{subsubsec:decoder});
+
+    \item ausência de \textbf{pausas de respiração}, com a observação de que
+    português e inglês as distribuem de forma distinta --- o pipeline não
+    modela pausas em nenhuma etapa, e uma tentativa nesse sentido foi
+    implementada e revertida por degradar a inteligibilidade;
+
+    \item degradação da sincronia em falantes cujo lábio superior está coberto
+    por barba ou bigode, coerente com a dependência da etapa de extração da
+    região de interesse em relação à visibilidade dos contornos labiais
+    (Seção~\ref{subsec:extracao-visual}).
+\end{alineas}
+
+Nenhum desses três pontos foi antecipado pelas métricas objetivas do
+Capítulo~\ref{cap:validacao-quantitativa}, e todos são falsificáveis. É nesse
+sentido preciso --- capacidade de gerar hipóteses testáveis sobre causas --- que
+o julgamento se qualifica, e não por autoridade estatística.
+
+Registre-se ainda uma sutileza que desaconselha leitura apressada: embora tenha
+mencionado o vídeo 1 ao discutir a oclusão pilosa, esse participante atribuiu a
+ele suas \textbf{melhores} notas, incluindo o valor mais alto que concedeu em
+sincronia. Seu comentário deve ser lido como observação sobre um mecanismo
+geral de falha, não como ordenamento dos estímulos --- interpretação que, aliás,
+o conjunto da amostra contradiria, já que o vídeo 1 é o mais bem avaliado em
+sincronia (3,70).
+
+A conclusão que este caso autoriza é modesta e metodológica: em estudos de
+percepção com amostras de conveniência, \textbf{o campo aberto pode ser mais
+informativo que a escala}, e um único avaliador com competência técnica na
+língua alvo produziu material de diagnóstico que oitenta julgamentos numéricos
+não produziram. É um argumento a favor de, em trabalhos futuros, estratificar
+deliberadamente a amostra por competência linguística e condição de escuta, em
+vez de tratá-las como variáveis de controle coletadas a posteriori.
+
+\section{Síntese}
+\label{sec:sintese-qualitativa}
+
+O estudo de percepção com 80 participantes permite três conclusões:
+
+\begin{alineas}
+    \item o sistema é avaliado como \textbf{inteligível} (clareza 3,48, mediana
+    4), com sincronia aceitável (3,25), mas \textbf{expressivamente pobre}:
+    naturalidade e preservação de tom e emoção situam-se no ponto médio da
+    escala (3,01 e 2,98), com quase 40\% de notas negativas nesta última;
+
+    \item há \textbf{convergência entre a avaliação humana e as métricas
+    objetivas} nos extremos da amostra --- o vídeo com menor ASR-BLEU é também
+    o pior avaliado em todas as quatro dimensões, e o de maior ASR-BLEU é o
+    melhor avaliado;
+
+    \item os vieses de dispositivo de escuta e de competência linguística
+    operam na mesma direção, indicando que as médias reportadas constituem um
+    \textbf{limite superior} da qualidade percebida --- ainda que a dispersão
+    entre os três falantes nativos da amostra ($1{,}44$, $1{,}88$ e $4{,}56$)
+    desaconselhe qualquer inferência sobre esse grupo em particular.
+\end{alineas}
+
+Cabe reiterar a limitação estrutural do desenho: por não haver condição de
+controle, este capítulo caracteriza a percepção do sistema, mas não isola o
+efeito do ajuste fino. Dado que a avaliação objetiva demonstrou que as duas
+condições produzem saídas idênticas ou quase idênticas, essa limitação afeta
+pouco as conclusões da pesquisa --- mas é uma lacuna de desenho que um trabalho
+futuro deve corrigir, com apresentação pareada e ordem aleatorizada.
