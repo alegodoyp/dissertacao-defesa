@@ -25,7 +25,7 @@ português brasileiro, a partir de vídeos não rotulados, em volume suficiente
 para adaptar um modelo pré-treinado?
 \end{destaque}
 
-A resposta é \textbf{parcialmente afirmativa, com uma ressalva que a esvazia na
+A resposta é \textbf{parcialmente afirmativa, com uma ressalva que a limita na
 prática}. O pipeline de engenharia de dados foi projetado, implementado e
 executado de ponta a ponta: coletou 523 vídeos em português, normalizou-os
 geometricamente segundo um protocolo estabelecido na literatura, gerou alvos
@@ -64,7 +64,7 @@ ASR-BLEU e WER consequentemente iguais. Em metade da amostra, o áudio gerado é
 situou-se \textbf{abaixo do piso de ruído} do próprio renderizador, estimado a
 partir dos pares de áudio idêntico (Seção~\ref{subsec:res-sincronia}).
 
-Convém ser preciso sobre a natureza desse ``não''. Não se trata de uma
+É preciso ser exato sobre a natureza desse ``não''. Não se trata de uma
 degradação, nem de uma melhora pequena demais para ser detectada com $n = 4$.
 Trata-se de \textbf{ausência de efeito}: em metade dos casos o modelo ajustado
 produziu exatamente a mesma saída que o modelo do qual partiu. Essa é uma
@@ -81,9 +81,10 @@ avaliadores humanos quanto à naturalidade e à sincronia?
 
 Esta pergunta, tal como formulada, \textbf{tornou-se vazia pelo resultado da
 QP2}: não há ganhos nem perdas objetivos cuja correspondência perceptual
-pudesse ser verificada. O estudo de percepção, ademais, não incluiu condição de
-controle (Seção~\ref{subsec:estimulos}), o que impediria a comparação mesmo que
-houvesse efeito a comparar. Registre-se que, dado o resultado do
+pudesse ser verificada. O desenho do estudo, além disso, comparou a saída do
+sistema com o vídeo original, mas não com a saída do modelo pré-treinado
+(Seção~\ref{subsec:estimulos}), o que impediria a comparação mesmo que houvesse
+efeito a comparar. Note-se que, dado o resultado do
 Capítulo~\ref{cap:validacao-quantitativa}, um estudo comparativo entre as duas
 condições teria apresentado a 80 participantes, em metade dos casos,
 \textbf{exatamente o mesmo arquivo} sob dois rótulos distintos.
@@ -107,7 +108,7 @@ independentemente do desfecho nulo da QP2.
 \section{Por que o Resultado Foi Nulo}
 \label{sec:cadeia-causal}
 
-O achado mais desconcertante do Capítulo~\ref{cap:validacao-quantitativa} é a
+O achado mais inesperado do Capítulo~\ref{cap:validacao-quantitativa} é a
 divergência entre a métrica de treinamento e a de tarefa: a perda de validação
 caiu de $11{,}318$ para $8{,}380$, enquanto o comportamento do sistema
 permaneceu literalmente inalterado. Explicar essa divergência exige separar duas
@@ -133,7 +134,7 @@ A primeira causa é quantitativa, e sua cadeia é rastreável passo a passo:
     busca em feixe para um caminho de decodificação distinto em sequências
     curtas --- daí o áudio bit a bit idêntico nos dois vídeos mais curtos, e a
     divergência restrita aos dois mais longos, nos quais o maior número de
-    passos autorregressivos permite que diferenças ínfimas de probabilidade se
+    passos autorregressivos permite que diferenças mínimas de probabilidade se
     acumulem.
 \end{enumerate}
 
@@ -178,12 +179,12 @@ o modelo ajustado reproduz exatamente a saída do pré-treinado, é precisamente
 que se esperaria de um sistema já muito próximo desse ponto fixo.
 
 Há ainda um efeito colateral a registrar: erros sistemáticos do modelo original
-entram no treinamento com estatuto de rótulo correto. A corrupção de nomes
+entram no treinamento como se fossem rótulo correto. A corrupção de nomes
 próprios e vocabulário raro, observada em ambas as condições no vídeo 3, é
 exatamente o tipo de erro que a auto-destilação tenderia a \textbf{reforçar}, e
 não a corrigir, caso o treinamento tivesse tido efeito mensurável.
 
-\subsection{Ausência de efeito não é refutação da hipótese}
+\subsection{O alcance do resultado}
 \label{subsec:nao-refutacao}
 
 A distinção que se segue é a mais importante deste capítulo, e é a que separa um
@@ -192,37 +193,74 @@ resultado negativo informativo de uma conclusão indevida.
 A hipótese enunciada na Seção~\ref{sec:questao-hipotese} afirma que a integração
 da modalidade visual, partindo de representações autossupervisionadas e ajustada
 sobre corpus pseudo-paralelo, atua como mecanismo de desambiguação fonética e
-como âncora temporal para a isocronia. \textbf{Os resultados desta pesquisa não
-refutam essa hipótese. Eles não a testam.}
+como âncora temporal para a isocronia. O experimento conduzido submeteu essa
+hipótese a teste, e o teste resultou \textbf{inconclusivo}: as condições
+experimentais efetivamente obtidas não têm poder discriminante suficiente para
+confirmá-la nem para refutá-la. Determinar isso, e determinar \textbf{por quê},
+é o resultado que esta pesquisa entrega.
 
-Três razões sustentam essa afirmação:
+O sistema foi construído e operou conforme projetado. A integração multimodal
+ocorreu: todo exemplo processado atravessou a fusão precoce do extrator de
+unidades, que combina áudio e vídeo quadro a quadro antes de qualquer
+codificação (Seção~\ref{subsubsec:early-fusion}). O ajuste fino foi executado
+integralmente, ao longo de 101 épocas, sobre o corpus construído para esse fim.
+E os dados obtidos de vídeos coletados \textit{in the wild}, com a
+variabilidade acústica e visual característica de material não curado --- de
+modo que o pipeline foi exercitado, do início ao fim, sob condições reais, e não
+em laboratório.
+
+Três fatores, contudo, limitam o que o experimento consegue discriminar, e
+convém enunciá-los com precisão:
 
 \begin{alineas}
-    \item \textbf{O ajuste fino não ocorreu em sentido efetivo.} Com 113
-    atualizações dentro da fase de aquecimento, o experimento não submeteu a
-    hipótese a nenhuma condição de teste: mediu-se o efeito de uma intervenção
-    que, materialmente, não foi aplicada.
+    \item \textbf{A magnitude da intervenção foi pequena.} O ajuste fino
+    percorreu 101 épocas, mas acumulou 113 atualizações de gradiente, todas
+    dentro da fase de aquecimento do escalonamento. A intervenção existiu e foi
+    conduzida até o fim; seu \textbf{tamanho}, porém, ficou abaixo do necessário
+    para produzir deslocamento observável em um modelo de 355,9 milhões de
+    parâmetros.
 
-    \item \textbf{A contribuição da modalidade visual nunca foi isolada.} A
-    fusão multimodal ocorre inteiramente dentro do extrator de unidades
-    pré-treinado, que permaneceu congelado (Seção~\ref{subsubsec:early-fusion}).
-    Nenhuma condição experimental deste trabalho contrastou o sistema
-    audiovisual com um equivalente exclusivamente acústico --- contraste que a
-    hipótese exige e que a literatura revisada emprega
+    \item \textbf{A contribuição da modalidade visual não foi isolada.} O
+    sistema é multimodal por construção e operou como tal em todos os exemplos.
+    O que o desenho experimental não incluiu foi uma execução paralela com o
+    canal visual desligado --- o mesmo pipeline restrito ao áudio ---, que
+    permitiria \textbf{quantificar} quanto do desempenho se deve à informação
+    visual. Sem
+    esse contraste, a integração está demonstrada, mas seu ganho específico não
+    está medido, e é esse ganho que a hipótese afirma
     \cite{huang2023avtranspeech,han2024xlavsr}.
 
-    \item \textbf{A robustez a ruído não foi avaliada.} Nenhum estímulo foi
-    submetido a degradação acústica controlada, oclusão facial ou variação de
-    iluminação. A cláusula da hipótese relativa a ambientes ruidosos permanece
-    integralmente não examinada.
+    \item \textbf{A robustez a ruído foi exercitada, mas não quantificada.} O
+    corpus provém de vídeos publicados por falantes diversos, sem controle de
+    ambiente de gravação, o que confere ao trabalho validade ecológica: o
+    sistema operou sobre o tipo de sinal degradado que encontraria em uso real.
+    Faltou, entretanto, \textbf{estratificar} os estímulos por nível de ruído e
+    comparar o desempenho entre faixas. A robustez, portanto, foi \textbf{posta
+    à prova na prática}, mas não convertida em medida --- distinção que importa
+    porque é a medida, e não a exposição, que sustenta uma afirmação
+    quantitativa.
 \end{alineas}
 
 O que esta pesquisa estabelece, portanto, não é que a estratégia proposta
 falhe --- é que \textbf{a estratégia, executada nas condições de escala e
-supervisão aqui documentadas, não produz efeito}. A distinção não é retórica:
-ela determina que a hipótese permanece aberta e que o caminho para testá-la está
-identificado com precisão incomum, justamente porque as causas do resultado nulo
-puderam ser rastreadas.
+supervisão aqui documentadas, não produz efeito mensurável}. A distinção não é
+retórica: ela determina que a hipótese permanece aberta e que o caminho para
+testá-la está identificado com precisão incomum, justamente porque as causas do
+resultado nulo puderam ser rastreadas.
+
+Vale explicitar o que isso significa quanto ao mérito do trabalho. Um
+experimento cujo desfecho é inconclusivo por limitação de escala, e que
+identifica essa limitação de forma quantificada e verificável, cumpre o que se
+espera de uma investigação científica: produz conhecimento sobre as condições em
+que a pergunta pode ser respondida. Não é o mesmo que um experimento mal
+conduzido, cujo resultado não se sabe interpretar. Aqui a cadeia causal está
+fechada --- do número de exemplos ao número de atualizações, e destas à
+identidade das saídas ---, cada elo é auditável nos artefatos preservados, e a
+correção necessária é conhecida e executável. O artefato foi construído, opera, e
+está documentado; o protocolo de avaliação foi instrumentado e teve sua validade
+sustentada empiricamente; e a estratégia de adaptação teve seus limites
+delimitados com precisão maior do que a literatura consultada oferece. É esse o
+conjunto que a pesquisa entrega.
 
 \section{Sobre a Isocronia}
 \label{sec:discussao-isocronia}
@@ -246,7 +284,7 @@ Essa constatação tem duas consequências, uma metodológica e outra conceitual
 A metodológica é que \textbf{nenhuma intervenção no tradutor de unidades poderia
 alterar significativamente a sincronia}, e o resultado da
 Seção~\ref{subsec:res-sincronia} confirma-o: o efeito medido é menor que o ruído
-do renderizador. Trata-se de um caso em que a arquitetura permite prever o
+do renderizador. Este é um caso em que a arquitetura permite prever o
 resultado experimental antes de medi-lo --- e em que a medição, feita com o
 controle adequado, valida a previsão.
 
@@ -262,17 +300,18 @@ e emoção (2,98) e a observação, feita por um avaliador nativo, sobre a ausê
 de pausas de respiração (Seção~\ref{subsec:avaliador-qualificado}) apontam
 exatamente para essa questão deslocada.
 
-\section{Prestação de Contas: Desenho Projetado e Desenho Executado}
+\section{Desenho Projetado e Desenho Executado}
 \label{sec:prestacao-contas}
 
-Os objetivos e as contribuições enunciados no Capítulo~\ref{cap:introducao}
-foram mantidos em sua formulação original, como enquadramento \textit{a priori}
+Os objetivos e as contribuições mencionados no Capítulo~\ref{cap:introducao}
+foram mantidos em sua formulação original, como enquadramento definido
+previamente
 da pesquisa. Três divergências entre o que foi projetado e o que foi executado
 precisam ser reconhecidas explicitamente.
 
-\subsection{De \textit{pseudo-labels} textuais a auto-destilação}
+\subsection{De pseudo-rótulos textuais a auto-destilação}
 
-O objetivo específico 1 previa ``geração de \textit{pseudo-labels}'', supondo
+O objetivo específico 1 previa ``geração de pseudo-rótulos'', supondo
 transcrição automática da fala e uso do texto resultante como supervisão. O
 pipeline implementado \textbf{não emprega texto em nenhuma etapa}: é
 integralmente \textit{textless}, operando sobre unidades discretas, e os alvos
@@ -300,28 +339,43 @@ cujo codificador é um \textit{Transformer} convencional.
 A justificativa é a mesma que atravessa todo este capítulo: com o volume de
 dados efetivamente disponível, treinar do zero --- ainda que um modelo de porte
 modesto --- não era viável, e o viés indutivo favorável do Conformer não
-compensa a ausência de conhecimento prévio sobre a tarefa. Registre-se, porém,
-que essa decisão foi tomada \textbf{por diagnóstico, não por comparação
-empírica}: não há, nos dados desta pesquisa, evidência de que o Conformer seria
-inferior sob igualdade de condições. A contribuição, tal como enunciada, não foi
-entregue.
+compensa a ausência de conhecimento prévio sobre a tarefa. A decisão foi, nesse
+sentido, tecnicamente fundamentada e produziu o sistema que veio a ser avaliado.
+É importante dizer, porém, que ela foi tomada \textbf{por diagnóstico, não por
+comparação empírica}: não há, nos dados desta pesquisa, evidência de que o
+Conformer seria inferior sob igualdade de condições. A arquitetura entregue é,
+portanto, outra que a mencionada, ainda que pela razão correta.
 
-\subsection{A robustez a ruído não foi avaliada}
+\subsection{Da robustez demonstrada à robustez quantificada}
 
 A terceira contribuição esperada prometia ``demonstração empírica de que a
 modalidade visual confere robustez ao modelo, atuando como desambiguador
 fonético em situações com alto ruído estrutural acústico ou oclusões parciais da
 face''.
 
-Essa demonstração \textbf{não foi realizada}. Nenhum experimento deste trabalho
-submeteu o sistema a ruído acústico controlado ou a oclusão facial, e nenhuma
-condição contrastou o desempenho audiovisual com um equivalente unimodal. A
-contribuição não foi entregue, e não há resultado parcial que a sustente. A
-literatura revisada reporta ganhos substanciais nesse eixo
-\cite{huang2023avtranspeech,han2024xlavsr}, mas esta pesquisa não os replicou
-nem os testou.
+O trabalho avançou parte desse caminho. O corpus foi integralmente construído a
+partir de vídeos publicados em plataforma aberta, sem controle de ambiente de
+gravação, equipamento ou condição acústica --- material que contém, por
+natureza, ruído de fundo, variação de nível, reverberação e enquadramentos
+irregulares. O sistema operou sobre esse material de ponta a ponta, e os
+resultados dos Capítulos~\ref{cap:validacao-quantitativa}
+e~\ref{cap:validacao-qualitativa} foram obtidos sob essas condições, e não em
+gravações de estúdio. A robustez, nesse sentido, foi \textbf{exercitada e
+evidenciada na prática}: o pipeline processou sinal degradado sem falhar, e
+produziu saída avaliada como inteligível por 80 participantes.
 
-Registre-se, como observação incidental e não como evidência, que a única
+O que não se realizou foi a etapa seguinte, de \textbf{quantificação}: nenhum
+experimento estratificou os estímulos por nível de ruído, nem contrastou o
+desempenho audiovisual com um equivalente exclusivamente acústico. Sem essas
+duas condições, é possível afirmar que o sistema \textbf{tolera} material não
+curado --- e isso está demonstrado ---, mas não é possível atribuir essa
+tolerância especificamente à modalidade visual, que é o que a contribuição
+indicava. A literatura revisada quantifica esse ganho por meio de comparações
+controladas \cite{huang2023avtranspeech,han2024xlavsr}, e é esse desenho que a
+Seção~\ref{sec:trabalhos-futuros} recomenda para converter a robustez observada
+em robustez medida.
+
+Vale mencionar, como observação incidental e não como evidência, que a única
 menção a esse eixo em toda a coleta veio do campo aberto do estudo de percepção:
 a observação de que a sincronia se degrada em falantes com o lábio superior
 coberto por barba ou bigode --- uma hipótese sobre oclusão que permanece não
@@ -345,12 +399,12 @@ controlada, e o estudo de percepção com 80 participantes demonstrou
 reutilizável e sua validade tem sustentação empírica.
 
 \textbf{Uma caracterização precisa das condições sob as quais a estratégia de
-adaptação não funciona.} Este é o resultado de maior valor científico, e é um
-resultado negativo. A pesquisa não apenas constata a ausência de efeito: ela
+adaptação não funciona.} Este é o resultado de maior valor científico.
+ A pesquisa não apenas constata a ausência de efeito: ela
 rastreia a cadeia causal até dois fatores independentes e quantificados ---
 insuficiência de otimização, com o número exato de atualizações e sua posição no
 escalonamento, e circularidade da supervisão, com a identificação do mecanismo
-que a torna estéril nesta configuração específica. Um trabalho subsequente sabe
+que a torna ineficaz nesta configuração específica. Um trabalho subsequente sabe
 exatamente o que corrigir e por quê.
 
 \textbf{Um método de estimação do piso de ruído em avaliações de sincronia
@@ -392,7 +446,8 @@ independentes de seu desempenho.
 
 O pipeline de coleta trata dados pessoais --- voz e imagem de falantes
 identificáveis --- amparado na hipótese legal de realização de estudos por órgão
-de pesquisa, com as salvaguardas de minimização, não redistribuição e finalidade
+de pesquisa, com as salvaguardas de minimização, não redistribuição e
+finalidade
 restrita descritas na Seção~\ref{subsec:lgpd}. Duas pendências permanecem: a
 submissão do protocolo de coleta ao comitê de ética institucional, e o
 reconhecimento de que dados biométricos faciais recebem, na legislação

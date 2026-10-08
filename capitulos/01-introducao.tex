@@ -1,15 +1,6 @@
 \chapter{Introdução}
 \label{cap:introducao}
 
-Este capítulo apresenta a fundamentação inicial da pesquisa, delineando o
-contexto em que o estudo se insere e o problema a ser resolvido. A seguir, são
-definidos a questão de pesquisa, a hipótese central, os objetivos (geral e
-específicos), as contribuições esperadas para a área de tradução audiovisual e,
-por fim, a metodologia e a organização estrutural da dissertação.
-
-\section{Apresentação e Contextualização do Problema}
-\label{sec:contextualizacao}
-
 A democratização do acesso à internet e a proliferação de dispositivos móveis
 impulsionaram uma demanda sem precedentes por consumo de vídeo, transformando
 plataformas digitais nos principais vetores de disseminação de conhecimento. No
@@ -17,19 +8,19 @@ entanto, a globalização digital enfrenta uma barreira persistente: a língua.
 Historicamente, a transposição linguística em mídias audiovisuais dependeu da
 legenda, que impõe elevada carga cognitiva, e da dublagem manual, um processo
 artesanal, custoso e incapaz de acompanhar o volume exponencial de conteúdo
-gerado diariamente na web \cite{brannon2023dubbing} (cenários não rotulados, ou
-\textit{in the wild}). Neste cenário, a Dublagem Automática 
+gerado diariamente na web (cenários não rotulados, ou
+\textit{in the wild}) \cite{brannon2023dubbing}. Neste cenário, a Dublagem Automática 
 (\textit{Automatic Dubbing} -- AD) surge como uma solução escalável.
 
 O problema geral, contudo, está na limitação das arquiteturas tradicionais
 utilizadas para esse fim. Os sistemas convencionais operam em cascata
 (\textit{Cascaded Systems}), fragmentando o processo em Reconhecimento
 Automático de Fala (ASR), Tradução de Máquina (MT) e Síntese de Fala (TTS). Essa
-fragmentação gera propagação de erros e uma ''cegueira modal'', pois o módulo de
+fragmentação gera propagação de erros e uma ``cegueira modal'', pois o módulo de
 síntese não tem acesso à informação visual original. O resultado é uma tradução
 semântica que falha na isocronia --- a sincronização temporal precisa entre a
 fala sintetizada e os movimentos articulatórios ---, induzindo o fenômeno do
-''vale da estranheza'' (\textit{uncanny valley}) e comprometendo a credibilidade
+``vale da estranheza'' (\textit{uncanny valley}) e comprometendo a credibilidade
 do conteúdo.
 
 Para solucionar essa limitação, a fronteira da pesquisa moveu-se para os modelos
@@ -38,7 +29,7 @@ ativamente para guiar a geração da fala. É aqui que reside o problema especí
 deste trabalho: a vasta maioria dos modelos de estado da arte em Tradução
 Audiovisual Fala-para-Fala (AV-S2ST) são desenvolvidos primariamente para a
 língua inglesa, beneficiando-se de \textit{datasets} massivos e curados. Para o
-Português Brasileiro, há uma severa escassez de dados pareados que contenham o
+português brasileiro, há uma severa escassez de dados pareados que contenham o
 alinhamento quadro-a-quadro (\textit{frame-to-frame}) entre vídeo e fala traduzida.
 
 O que falta resolver: diante da ausência de \textit{corpora} audiovisuais
@@ -76,8 +67,8 @@ que, refinada com dados pseudo-pareados do idioma alvo, viabiliza a geração de
 fala isócrona mesmo na ausência de um corpus paralelo nativo de referência.
 \end{destaque}
 
-Registre-se desde já que a questão de pesquisa, a hipótese e os objetivos
-enunciados neste capítulo são o enquadramento \textit{a priori} que orientou o
+Vale deixar claro desde já que a questão de pesquisa, a hipótese e os objetivos
+enunciados neste capítulo são o enquadramento definido previamente, que orientou o
 desenho experimental, e permanecem aqui na formulação original. O
 desenvolvimento impôs revisões de rumo em relação a esse desenho, tanto na
 arquitetura adotada quanto na estratégia de construção dos dados. Essas
@@ -91,7 +82,7 @@ a hipótese e os objetivos são discutidas no Capítulo~\ref{cap:discussao}, dia
 \subsection{Objetivo Primário}
 \label{subsec:objetivo-primario}
 
-O objetivo central deste trabalho não é a criação de um modelo do zero, mas
+O objetivo central deste trabalho é 
 propor e validar a melhoria de um modelo neural híbrido (AV-S2ST) que integre as
 modalidades de áudio e vídeo com foco na língua portuguesa. Busca-se superar
 \textit{baselines} puramente acústicos, utilizando a informação visual para
@@ -103,14 +94,15 @@ distância de sincronia labial (LSE-D).
 
 \begin{enumerate}
     \item \textbf{Engenharia de Dados e Curadoria Automatizada}: Projetar e
-    implementar um pipeline de ingestão de dados para vídeos não rotulados 
-    (\textit{in the wild}), com estabilização geométrica e geração de corpus pseudo-paralelos
-    (\textit{pseudo-labels}), mitigando a escassez de dados em português.
+    implementar um pipeline de ingestão de dados para vídeos não rotulados
+    (\textit{in the wild}), com estabilização geométrica e geração de
+    pseudo-rótulos (\textit{pseudo-labels}), mitigando a escassez de dados em
+    português.
 
     \item \textbf{Adaptação por Transferência de Aprendizado}: Investigar a
     eficácia da transferência translinguística, partindo de modelos
     pré-treinados, e do ajuste fino (\textit{fine-tuning}) sobre o corpus
-    pseudo-paralelo (\textit{pseudo-labels}) gerado, validando a capacidade do modelo de adaptar regras
+    pseudo-paralelo gerado, validando a capacidade do modelo de adaptar regras
     de alinhamento audiovisual ao português.
 
     \item \textbf{Avaliação Multidimensional Rigorosa}: Estabelecer um protocolo
@@ -119,15 +111,15 @@ distância de sincronia labial (LSE-D).
     Score} -- MOS).
 \end{enumerate}
 
-\section{Contribuições Esperadas}
+\section{Contribuições}
 \label{sec:contribuicoes}
 
-Este estudo visa preencher lacunas tecnológicas e metodológicas no estado da
+Esta pesquisa visa preencher lacunas tecnológicas e metodológicas no estado da
 arte, entregando as seguintes contribuições:
 
 \begin{alineas}
     \item \textbf{Melhoria de Arquitetura para o Português}: Adaptação e
-    otimização de uma arquitetura AV-S2ST baseada em Conformer para a língua
+    otimização de uma arquitetura AV-S2ST baseada em Conformer \cite{gulati2020conformer} para a língua
     portuguesa, viabilizando a isocronia em um idioma com escassez de recursos
     através de Transferência de Aprendizado (\textit{Transfer Learning}).
 
@@ -150,7 +142,9 @@ Esta dissertação enquadra-se no paradigma de \textit{Design Science Research}
 dublagem automática isócrona em PT-BR) através da concepção, desenvolvimento e
 avaliação rigorosa de um artefato de tecnologia da informação (o pipeline de
 melhoria do modelo AV-S2ST). O ciclo de pesquisa abrange a identificação do
-problema por meio de uma Revisão Sistemática da Literatura, o desenho da solução
+problema por meio de uma Revisão Sistemática da Literatura
+\cite{pereira2026rsl}, conduzida segundo as diretrizes de
+\textcite{kitchenham2007guidelines}, o desenho da solução
 arquitetural, a implementação do pipeline de dados e treinamento, e a avaliação
 do artefato construído através de métricas objetivas e experimentação subjetiva
 (\textit{Survey} MOS).
@@ -188,5 +182,5 @@ O Capítulo~\ref{cap:discussao} interpreta esses resultados, responde às
 perguntas de pesquisa, explica o passo a passo que conduz ao desfecho observado
 e explica as divergências entre o desenho projetado e o executado. O
 Capítulo~\ref{cap:ameacas} enumera as ameaças à validade segundo taxonomia
-consolidada, e o Capítulo~\ref{cap:conclusao} sintetiza as contribuições, abrindo
+consolidada. Finalmente, o Capítulo~\ref{cap:conclusao} sintetiza as contribuições, abrindo
 espaço para os trabalhos futuros.

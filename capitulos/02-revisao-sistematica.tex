@@ -2,11 +2,10 @@
 \label{cap:revisao}
 
 A fundamentação científica desta pesquisa se baseia em uma Revisão Sistemática
-da Literatura (RSL) conduzida com rigor metodológico. Este esforço analítico,
-realizado pelo autor, culminou na produção do artigo intitulado ''A Systematic
+da Literatura (RSL) \cite{kitchenham2007guidelines}. Este esforço analítico,
+realizado pelo autor, culminou na produção do artigo intitulado ``A Systematic
 Review on Audio-Visual Speech-To-Speech Translation Models''
-\cite{pereira2026rsl}, já aceito para publicação na Sociedade Brasileira de
-Computação (SBC).
+\cite{pereira2026rsl}, publicado na SBC Computing Reviews.
 
 O objetivo desta RSL foi mapear a evolução do estado da arte de processamento de
 fala, evidenciando a transição de paradigmas dos modelos estatísticos e em
@@ -22,7 +21,8 @@ conhecimento exploradas nesta dissertação.
 
 A estrutura desta RSL obedeceu a um protocolo formal de pesquisa, fundamentado
 nas diretrizes de \textcite{kitchenham2007guidelines} para revisões sistemáticas
-e operacionalizado com o apoio da ferramenta Parsifal, desenhado para garantir a
+e operacionalizado com o apoio da ferramenta
+Parsifal\footnote{Disponível em: \url{https://parsif.al/}.}, desenhado para garantir a
 reprodutibilidade do processo e a mitigação de vieses de seleção. O escopo da
 investigação centrou-se na análise crítica de modelos de Tradução Audiovisual
 Fala-para-Fala (\textit{Audio-Visual Speech-to-Speech Translation} -- AV-S2ST),
@@ -56,7 +56,7 @@ experimental da seguinte forma:
     \item[População (P):] Conteúdos audiovisuais não estruturados, provenientes
     de plataformas dinâmicas (YouTube, TikTok), caracterizados por fala
     espontânea, variabilidade acústica e ausência de roteiro prévio, que
-    necessitam de dublagem automática para o Português Brasileiro.
+    necessitam de dublagem automática para o português brasileiro.
 
     \item[Intervenção (I):] Implementação de uma arquitetura Ponta-a-Ponta
     (\textit{End-to-End}) híbrida (Conformer-Transformer) baseada em
@@ -67,9 +67,9 @@ experimental da seguinte forma:
     temporal ao português.
 
     \item[Comparação (C):] O desempenho do modelo proposto será confrontado com
-    duas classes de \textit{baselines}: sistemas tradicionais em cascata
+    duas classes de modelos base (\textit{baselines}): sistemas tradicionais em cascata
     (ASR~$\rightarrow$~MT~$\rightarrow$~TTS), que representam o padrão da
-    indústria mas sofrem de cegueira visual, e modelos \textit{End-to-End}
+    indústria mas sofrem de cegueira visual, e modelos Ponta-a-Ponta (\textit{End-to-End})
     unimodais (apenas áudio), utilizados para isolar e quantificar o ganho
     trazido especificamente pelo componente visual.
 
@@ -77,9 +77,9 @@ experimental da seguinte forma:
     redução estatisticamente significativa no erro de sincronia labial
     (Isocronia), medido via LSE-D; a manutenção da fidelidade semântica
     (Qualidade de Tradução) medida via BLEU em comparação aos
-    \textit{baselines}; e uma aprovação superior em testes subjetivos de
+    modelos base (\textit{baselines}); e uma aprovação superior em testes subjetivos de
     naturalidade e sincronia (Percepção Humana), avaliada através do
-    \textit{Mean Opinion Score} (MOS).
+    Pontuação Média de Opinião (\textit{Mean Opinion Score} - MOS).
 \end{description}
 
 \subsection{Fontes de Informação e Estratégia de Busca}
@@ -191,7 +191,7 @@ A análise dos trabalhos selecionados permitiu a identificação de padrões
 convergentes e lacunas tecnológicas críticas. O estado da arte em AV-S2ST pode
 ser categorizado em três eixos de inovação que fundamentam a arquitetura
 proposta: a consolidação dos modelos diretos (\textit{End-to-End}), a integração
-profunda de modalidades para robustez, e a emergência de métricas focadas na
+profunda de modalidades para robustez e a presença de métricas focadas na
 experiência do usuário.
 
 A seguir, discute-se como cada um desses eixos contribui para a superação das
@@ -219,7 +219,7 @@ desalinhada. No fluxo Ponta-a-Ponta proposto (inferior), um único modelo recebe
 conjuntamente áudio e vídeo e gera a fala traduzida sob uma restrição explícita
 de isocronia, representada pela realimentação do alinhamento temporal. A
 operacionalização concreta dessa arquitetura --- a fusão multimodal precoce, o
-\textit{backbone} Conformer e a função de perda híbrida que materializa a
+estrutura Conformer e a função de perda híbrida que materializa a
 restrição de isocronia --- é detalhada no Capítulo~\ref{cap:pipeline}.
 
 Estudos seminais, como o AV2AV proposto por \textcite{choi2024av2av},
@@ -263,14 +263,16 @@ Dois trabalhos destacam-se como fundamentais para essa mudança de abordagem:
 \begin{alineas}
     \item \textbf{Controle via Unidades Discretas}: O modelo TransFace
     \cite{cheng2024transface} introduziu o conceito de síntese baseada em
-    unidades discretas acoplada a um \textit{Bounded Duration Predictor}. Ao
+    unidades discretas acoplada a um Preditor de Duração Delimitada/Limitada (
+    \textit{Bounded Duration Predictor} - PDDL). Ao
     prever a duração exata de cada fonema com base nas restrições visuais do
     vídeo, o modelo força o ritmo da fala gerada a coincidir matematicamente com
     a abertura bucal, eliminando a necessidade de ajustes temporais externos.
 
     \item \textbf{Otimização via Função de Perda}: Inovando na supervisão do
     treinamento, \textcite{goncalves2025lipsync} propuseram a
-    \textit{Lip-Sync Loss}. Essa técnica incorpora o erro de sincronia (medido
+    função de perda de sincronia labial (\textit{Lip-Sync Loss})
+    . Essa técnica incorpora o erro de sincronia (medido
     por uma rede discriminadora auxiliar) diretamente na função de custo global.
     Os resultados empíricos demonstraram uma redução de 9,2\% no erro de
     distância labial (LSE-D), comprovando que é possível ensinar a rede neural a
@@ -298,10 +300,10 @@ línguas ricas (como o Inglês) para línguas alvo, sem necessidade de treinamen
 direto nestas últimas.
 
 Complementarmente, \textcite{dong2022pseudo} validaram a técnica de
-\textit{Pseudo-Labeling} como mecanismo essencial de aumento de dados. Ao
+pseudo-rotulagem (\textit{Pseudo-Labeling}) como mecanismo essencial de aumento de dados. Ao
 utilizar sistemas de reconhecimento automático de fala (\textit{Automatic Speech
 Recognition} -- ASR) de alta precisão para gerar transcrições sintéticas para
-vídeos não rotulados (''\textit{in the wild}''), torna-se possível treinar
+vídeos não rotulados (``\textit{in the wild}''), torna-se possível treinar
 modelos em larga escala sem o custo proibitivo da anotação manual. Esta
 estratégia de supervisão fraca é adotada no pipeline de dados desta dissertação
 para viabilizar o treinamento na Língua Portuguesa.
@@ -340,10 +342,13 @@ resultados quantitativos reportados por cada trabalho.
         controle de duração. \\
         \addlinespace
         Goncalves et al.\ (2025) --- Lip-Sync Loss &
-        Função de perda de sincronia labial (baseada em SyncNet) acoplada ao
-        preditor de duração. &
-        Função de perda (Cap.~\ref{cap:pipeline}): motivação para integrar a
-        isocronia ao custo de treino. \\
+        Função de perda de sincronia labial (\textit{Lip-Sync Loss}).
+        Essa técnica incorpora o erro de sincronia (medido
+        por uma rede discriminadora auxiliar) diretamente na função de custo global.
+        Os resultados empíricos demonstraram uma redução de 9,2\% no erro de
+        distância labial (LSE-D), comprovando que é possível ensinar a rede neural a
+        priorizar o alinhamento temporal sem degradar a qualidade semântica da
+        tradução. \\
         \addlinespace
         Han et al.\ (2024) --- XLAVS-R &
         Representações audiovisuais translinguísticas; pré-treino massivo em
@@ -357,7 +362,7 @@ resultados quantitativos reportados por cada trabalho.
         \textit{cross-modal}. \\
         \addlinespace
         Dong et al.\ (2022) &
-        Pseudo-rotulagem para ampliar dados de S2ST direto. &
+        Pseudo-rotulagem (\textit{Pseudo-Labeling}) para ampliar dados de S2ST direto. &
         Geração automática de alvos por auto-destilação
         (Cap.~\ref{cap:pipeline}). \\
         \addlinespace
@@ -425,12 +430,12 @@ AV-S2ST \cite{choi2024av2av,han2024xlavsr}, a literatura carece de uma solução
 integrada que aborde simultaneamente o desafio triplo de:
 
 \begin{enumerate}
-    \item adaptar a tradução audiovisual para o Português Brasileiro em regime
+    \item adaptar a tradução audiovisual para o português brasileiro em regime
     de baixos recursos (\textit{low-resource}),
     \item garantir a sincronização labial (isocronia) sem dados de treinamento
     pareados nativos e
     \item operar de forma robusta sobre dados de vídeos não rotulados
-    (''\textit{in the wild}''), caracterizados por alta variabilidade acústica e
+    (``\textit{in the wild}''), caracterizados por alta variabilidade acústica e
     visual.
 \end{enumerate}
 

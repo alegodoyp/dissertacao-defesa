@@ -2,7 +2,7 @@
 \label{cap:validacao-quantitativa}
 
 Este capítulo reporta a execução experimental definitiva e seus resultados
-objetivos. Descreve-se primeiro a configuração efetiva do ajuste fino e a
+objetivos. Descreve-se primeiro a configuração do ajuste fino e a
 composição do corpus --- com atenção particular às suas limitações de escala e
 de partição, que condicionam a leitura de tudo o que se segue ---, depois a
 dinâmica do treinamento, o protocolo de avaliação adotado e, por fim, os
@@ -12,7 +12,7 @@ tradução, LSE-D e LSE-C para a sincronia labial.
 \section{Configuração Experimental}
 \label{sec:config-experimental}
 
-O Quadro~\ref{quad:config-treino} reúne os hiperparâmetros efetivamente
+O Quadro~\ref{quad:config-treino} reúne os hiperparâmetros
 utilizados, extraídos da configuração registrada durante a execução, e não dos
 valores predefinidos do código.
 
@@ -56,7 +56,7 @@ valores predefinidos do código.
 Dois valores dessa configuração merecem comentário imediato, porque interagem de
 forma decisiva com a escala do corpus. O horizonte de 50.000 atualizações e o
 aquecimento de 3000 foram herdados de uma configuração concebida para
-\textit{corpora} de grande porte. Como se verá na
+\textit{corpora} de grande porte. Como será visto na
 Seção~\ref{sec:dinamica-treino}, o treinamento inteiro totalizou 113
 atualizações de gradiente --- ou seja, encerrou-se dentro dos primeiros 4\% da
 fase de aquecimento, sem que a taxa de aprendizado jamais atingisse o valor de
@@ -111,12 +111,6 @@ melhor das hipóteses, mede o ajuste a exemplares repetidos de um mesmo conjunto
 reduzido de clipes. Todas as conclusões deste capítulo devem ser lidas sob essa
 ressalva, retomada no capítulo de ameaças à validade.
 
-% FIGURA CONCEITUAL — AINDA A DESENHAR (prioridade ALTA)
-% É o único diagrama do conjunto que não é gerável por script.
-% Prompt completo preservado em notas/pendencias.md, seção
-% "Figuras novas sugeridas". Resumo: funil 523 vídeos-fonte -> 23 alvos
-% gerados -> 23 pares -> 5 clipes únicos; abaixo, treino 18 / validação 5
-% ligados por seta vermelha "100% de vazamento".
 A origem dessa homogeneidade é rastreável ao procedimento de coleta. O
 raspador operou sobre uma \textbf{única expressão de busca fixa} ---
 \textit{``discurso monologo recitar''} --- aplicada ao YouTube, com filtro
@@ -127,7 +121,7 @@ repetição de um mesmo punhado de vídeos em partições de data distintas do
 repositório de dados é igualmente explicável: uma consulta fixa tende a retornar
 um ranking estável a cada execução.
 
-Registre-se, por fim, uma assimetria relevante para trabalhos futuros: o gargalo
+Há, por fim, uma assimetria relevante para trabalhos futuros: o gargalo
 do corpus não foi a coleta, mas a geração de alvos. Havia 523 vídeos-fonte
 disponíveis contra 23 alvos gerados --- uma razão de aproximadamente 23 para 1.
 A escala do corpus de treinamento era, em princípio, expansível em mais de uma
@@ -196,7 +190,7 @@ atribuível a ruído amostral do que a capacidade superior de generalização.
 Optou-se, por isso, por não afirmar nem descartar a ocorrência de sobreajuste,
 reportando apenas os valores medidos e a limitação que impede a análise.
 
-\section{Protocolo de Avaliação Objetiva}
+\section{Protocolo de Avaliação}
 \label{sec:protocolo-avaliacao}
 
 A avaliação compara duas condições sobre o mesmo conjunto de quatro vídeos de
@@ -269,12 +263,6 @@ recorte resultante, calcular a distância e a confiança em cada deslocamento
 temporal candidato, tomando o mínimo. As oito saídas (quatro vídeos em duas
 condições) foram processadas de forma idêntica.
 
-% Números desta seção: medição controlada de 01/08/2026, em que os dois
-% arms rodaram sob o mesmo código e o mesmo renderizador (LatentSync),
-% variando exclusivamente o --utut-path. Fontes primárias:
-% _relatorio_dissertacao/asr_bleu_results.json e syncnet_run.log.
-% Uma medição anterior (29/07) foi descartada por confundir checkpoint,
-% versão do código e renderizador — ver notas/pendencias.md.
 \section{Resultados}
 \label{sec:resultados-objetivos}
 
@@ -327,7 +315,7 @@ sequências curtas. À medida que a sequência se alonga, e o número de passos
 autorregressivos cresce, pequenas diferenças de probabilidade acumulam-se até
 produzir escolhas distintas --- sem, contudo, mudar o conteúdo lexical.
 
-Registre-se, por fim, que o vídeo 3 apresenta ASR-BLEU baixo em ambas as
+Note-se, por fim, que o vídeo 3 apresenta ASR-BLEU baixo em ambas as
 condições ($7{,}12$). Trata-se de um poema, no qual o pipeline erra
 sistematicamente substantivos incomuns e o nome próprio do autor. É uma
 fragilidade do sistema diante de vocabulário raro, comum às duas condições e
@@ -405,7 +393,7 @@ influenciá-la de forma indireta, alterando o conteúdo ou o ritmo da sequência
 que alimenta o renderizador. Como em metade da amostra ele não alterou nem uma
 coisa nem outra, não há mecanismo pelo qual um efeito pudesse se manifestar.
 
-Quanto ao patamar absoluto, os valores medidos (LSE-D entre $7{,}7$ e $10{,}4$;
+Quanto ao nível absoluto, os valores medidos (LSE-D entre $7{,}7$ e $10{,}4$;
 LSE-C entre $3{,}8$ e $7{,}0$) situam-se abaixo do que a literatura de geração
 labial dedicada reporta para métodos especializados
 \cite{prajwal2020wav2lip}, mas distantes da faixa que caracterizaria ausência
@@ -446,7 +434,7 @@ A interpretação desse resultado --- e o que ele permite concluir sobre a
 viabilidade da estratégia de adaptação adotada --- é objeto do capítulo de
 discussão.
 
-Registre-se ainda uma limitação que atravessa todas as conclusões acima e
+Há ainda uma limitação que atravessa todas as conclusões acima e
 independe delas: com quatro vídeos e aproximadamente 109 segundos de fala, esta
 avaliação não tem poder estatístico para generalizar. O que ela estabelece com
 segurança é o comportamento do sistema sobre esta amostra, não uma propriedade

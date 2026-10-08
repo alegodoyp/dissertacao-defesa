@@ -3,9 +3,9 @@
 
 A Revisão Sistemática da Literatura, apresentada no capítulo anterior, delimitou
 as fronteiras do conhecimento em tradução audiovisual e identificou a
-necessidade crítica de arquiteturas \textit{End-to-End} robustas. Contudo, para
+necessidade crítica de arquiteturas Ponta-a-Ponta (\textit{End-to-End}) robustas. Contudo, para
 operacionalizar uma solução que preencha as lacunas de isocronia e escassez de
-dados, é imperativo estabelecer um arcabouço teórico sólido que justifique as
+dados, é necessário estabelecer uma base teórica sólida que justifique as
 escolhas de engenharia do sistema.
 
 Este capítulo dedica-se a explicitar os fundamentos matemáticos e computacionais
@@ -14,9 +14,9 @@ a definição de conceitos, focando na mecânica de funcionamento que torna essa
 tecnologias aptas para o desafio do processamento multimodal.
 
 Serão abordados os paradigmas modernos de modelagem de sequência,
-especificamente a arquitetura Conformer, que une a capacidade de atenção global
-dos \textit{Transformers} com a extração de características locais das CNNs. Em
-seguida, aprofunda-se a teoria do SSL, materializada no modelo AV-HuBERT, como
+especificamente a arquitetura \textit{Conformer}, que une a capacidade de atenção global
+dos \textit{Transformers} com a extração de características locais das Redes Neurais Convolucionais (CNNs). Em
+seguida, aprofunda-se a teoria do Aprendizado Autossupervisionado (SSL), materializada no modelo AV-HuBERT, como
 resposta à falta de dados rotulados. Por fim, fundamenta-se o uso de Unidades
 Discretas de Fala e os princípios probabilísticos de alinhamento temporal (CTC)
 que regem matematicamente a imposição da isocronia.
@@ -26,7 +26,7 @@ que regem matematicamente a imposição da isocronia.
 
 A tarefa de tradução audiovisual impõe um desafio duplo de modelagem: exige-se a
 captura de dependências semânticas de longo alcance (o contexto da frase)
-simultaneamente à extração de padrões espectrais e visuais de granulação fina (a
+simultaneamente à extração de padrões espectrais e visuais de detalhe fino (a
 articulação de um fonema específico).
 
 As arquiteturas baseadas puramente em \textit{Transformers}
@@ -45,24 +45,20 @@ sequência. Essas premissas são adequadas à natureza do problema, pois as
 transições articulatórias relevantes para a isocronia --- a abertura e o
 fechamento dos lábios, as oclusivas, as transições rápidas entre fonemas ---
 são fenômenos locais no tempo. Um \textit{Transformer} puro, ao não assumir essa
-estrutura \textit{a priori}, precisaria aprendê-la inteiramente a partir dos
-dados, o que demanda \textit{corpora} massivos. Em um cenário de baixos recursos
-como o desta dissertação, o viés indutivo convolucional do Conformer é,
-portanto, uma vantagem direta: reduz a quantidade de dados necessária para que o
-modelo capture os padrões locais da articulação, complementando a capacidade da
-autoatenção de modelar o contexto global da sentença.
+estrutura previamente, precisaria aprendê-la inteiramente a partir dos
+dados, o que demanda \textit{corpora} massivos.
 
 Para superar essa limitação, esta pesquisa fundamenta-se na arquitetura
-Conformer (\textit{Convolution-augmented Transformer}), proposta por
-\textcite{gulati2020conformer}. O Conformer introduz uma hibridização
+\textit{Conformer} (\textit{Convolution-augmented Transformer}), proposta por
+\textcite{gulati2020conformer}. O \textit{Conformer} introduz uma hibridização
 estratégica, inserindo módulos de convolução dentro do bloco do
 \textit{Transformer}. Essa estrutura permite que o modelo aproveite a capacidade
 da CNN de capturar correlações locais (essenciais para detectar transições
 rápidas nos movimentos labiais) enquanto a Autoatenção consolida o contexto
 global da tradução.
 
-Matematicamente, um bloco do Conformer adota uma estrutura do tipo Sanduíche
-(''\textit{Macaron}''), visto na Figura~\ref{fig:bloco-conformer}, composta por
+Matematicamente, um bloco do \textit{Conformer} adota uma estrutura do tipo Sanduíche
+(``\textit{Macaron}''), visto na Figura~\ref{fig:bloco-conformer}, composta por
 dois módulos \textit{Feed-Forward} (FFN) que conectam os módulos de Atenção e
 Convolução. A saída $y_i$ de um bloco, dada a entrada $x_i$, é formalizada pela
 composição sequencial:
@@ -79,14 +75,14 @@ ao modelo a sensibilidade local necessária para acompanhar transições
 articulatórias rápidas, sem sacrificar a capacidade de abstração semântica
 exigida pela tradução entre idiomas.
 
-Cabe registrar, já nesta fundamentação, o estatuto que a arquitetura Conformer
+Cabe registrar, já nesta fundamentação, a função que a arquitetura \textit{Conformer}
 assume nesta pesquisa. Ela embasou a \textbf{primeira iteração} do sistema, na
-qual um tradutor de unidades com codificador Conformer foi treinado do zero.
+qual um tradutor de unidades com codificador \textit{Conformer} foi treinado do zero.
 Essa iteração foi posteriormente substituída por uma estratégia de
 transferência de aprendizado a partir de um modelo pré-treinado de grande porte,
 cujo codificador é um \textit{Transformer} convencional --- decisão motivada
 pela escassez de dados, e discutida em detalhe na
-Seção~\ref{subsec:projetada-vs-executada}. O Conformer é, portanto,
+Seção~\ref{subsec:projetada-vs-executada}. O \textit{Conformer} é, portanto,
 parte do percurso metodológico documentado, e não do sistema final avaliado.
 
 \begin{figure}[htb]
@@ -100,7 +96,7 @@ parte do percurso metodológico documentado, e não do sistema final avaliado.
 \section{Aprendizado Autossupervisionado Multimodal}
 \label{sec:ssl}
 
-A aplicação de técnicas de aprendizagem profunda para o Português Brasileiro
+A aplicação de técnicas de aprendizagem profunda para o português brasileiro
 enfrenta um gargalo estrutural: a escassez de \textit{datasets} pareados com
 alinhamento temporal preciso. A dependência de aprendizado supervisionado
 tradicional exigiria milhares de horas de vídeo anotadas manualmente, o que é
@@ -118,7 +114,9 @@ ilustrados na Figura~\ref{fig:avhubert}.
     \textit{frontends} de áudio (CNN) e vídeo (ResNet), fusão precoce,
     codificador \textit{Transformer} e cabeça de predição de unidades discretas.}
     \begin{center}
-        \includegraphics[width=0.85\textwidth]{figuras/fig05_avhubert.png}
+        % Versão vetorial (PDF), gerada por figuras/scripts/gerar_fig05.py.
+        % Substitui o PNG de 1875x1518 px, que perdia nitidez ao ser ampliado.
+        \includegraphics[width=\textwidth]{figuras/fig05_avhubert.pdf}
     \end{center}
     \fonteautor
 \end{figure}
@@ -173,12 +171,12 @@ onde $\tilde{x}$ é a entrada mascarada e $z_t$ é o alvo discreto
 características acústicas (como MFCCs).
 
 A robustez do AV-HuBERT, crucial para dados de vídeos não rotulados
-(''\textit{in the wild}''), advém de duas estratégias arquiteturais:
+(``\textit{in the wild}''), advém de duas estratégias arquiteturais:
 
 \begin{alineas}
-    \item \textbf{Fusão via Atenção (\textit{Early Fusion})}: O modelo não
+    \item \textbf{Fusão Precoce (\textit{Early Fusion})}: O modelo não
     processa áudio e vídeo em fluxos disjuntos; as características são fundidas
-    \textit{frame}-a-\textit{frame} antes de entrarem no \textit{Transformer},
+    quadro-a-quadro antes de entrarem no \textit{Transformer},
     permitindo que a rede aprenda correlações finas entre a abertura da boca e a
     energia espectral.
 
@@ -193,10 +191,11 @@ A robustez do AV-HuBERT, crucial para dados de vídeos não rotulados
 \label{sec:discretizacao}
 
 Historicamente, a síntese de fala e a tradução direta fundamentaram-se na
-regressão de características contínuas, como Mel-espectrogramas. No entanto,
-essa abordagem sofre do problema de ''regressão à média'', resultando em saídas
-acústicas com suavização excessiva (\textit{oversmoothing}) e artefatos
-metálicos, especialmente em cenários de predição complexa como a tradução S2ST.
+regressão de características contínuas, como Mel-espectrogramas
+\cite{jia2019direct,jia2022translatotron2}. No entanto, essa abordagem sofre do
+problema de ``regressão à média'', resultando em saídas acústicas com suavização
+excessiva (\textit{oversmoothing}) e artefatos metálicos, especialmente em
+cenários de predição complexa como a tradução S2ST \cite{sperber2020survey}.
 
 Para superar essa limitação, esta tese adota a representação por Unidades
 Discretas de Fala (\textit{Discrete Speech Units}). A premissa, validada por
@@ -254,13 +253,13 @@ objetivo desta dissertação:
 
     \item \textbf{Controle Temporal}: Ao representar a fala como uma sequência
     de \textit{tokens} discretos, torna-se mais fácil para o modelo aprender o
-    alinhamento monotônico com os \textit{frames} de vídeo. A correspondência
-    entre um ''\textit{token} visual'' (formato da boca) e um ''\textit{token}
+    alinhamento monotônico com os quadros (\textit{frames}) de vídeo. A correspondência
+    entre um ``\textit{token} visual'' (formato da boca) e um ``\textit{token}
     acústico'' (som) torna-se direta, facilitando a imposição de isocronia via
     função de perda CTC.
 \end{enumerate}
 
-\section{Alinhamento Monotônico: da CTC à Predição de Duração}
+\section{Alinhamento Monotônico}
 \label{sec:ctc}
 
 A isocronia, no contexto da dublagem automática, impõe uma restrição forte ao
@@ -273,12 +272,12 @@ instante $t' \ll t$ ou $t' \gg t$.
 
 A formulação clássica dessa restrição, na literatura de processamento de fala, é
 o critério da Classificação Temporal Conexionista (CTC), proposto por
-\textcite{graves2006ctc}, que modela o alinhamento sem exigir anotações
+\textcite{graves2006ctc}. Essa abordagem modela o alinhamento sem exigir anotações
 temporais manuais, e cuja combinação com mecanismos de atenção em uma perda
 híbrida \cite{watanabe2017hybrid} tornou-se referência em reconhecimento e
 tradução de fala. Apresenta-se a seguir sua formulação, por ser a referência
 teórica contra a qual os mecanismos de isocronia da literatura de dublagem são
-usualmente comparados --- e, em seguida, discute-se por que o sistema
+usualmente comparados. Em seguida, discute-se por que o sistema
 efetivamente implementado nesta dissertação obtém o alinhamento por um caminho
 distinto.
 
@@ -288,24 +287,24 @@ distinto.
 Seja $X = (x_1, \dots, x_T)$ a sequência de representações audiovisuais de
 entrada (com $T$ quadros) e $Y = (y_1, \dots, y_L)$ a sequência de unidades
 discretas de fala alvo (onde $L \leq T$). A CTC introduz um \textit{token}
-especial ''em branco'' (\textit{blank token}, denotado por $\phi$) para permitir
+especial ``em branco'' (\textit{blank token}, denotado por $\phi$) para permitir
 o alinhamento entre sequências de comprimentos distintos. O modelo prevê, para
 cada instante $t$, uma distribuição de probabilidade sobre o vocabulário
 estendido $V \cup \{\phi\}$.
 
 Um caminho de alinhamento $\pi = (\pi_1, \dots, \pi_T)$ é uma sequência de
-\textit{tokens} emitidos quadro a quadro. Define-se uma função de mapeamento
+\textit{tokens} emitidos quadro-a-quadro. Define-se uma função de mapeamento
 muitos-para-um $\mathcal{B}$ que remove os \textit{tokens} $\phi$ e as
 repetições consecutivas. A probabilidade da sequência alvo $Y$ dado o
-\textit{input} $X$ é calculada marginalizando-se sobre todos os caminhos válidos
-que colapsam em $Y$:
+\textit{input} $X$ é calculada somando-se as probabilidades de todos os caminhos
+válidos que colapsam em $Y$:
 
 \begin{equation}
     P(Y \mid X) = \sum_{\pi \in \mathcal{B}^{-1}(Y)} \prod_{t=1}^{T} P(\pi_t \mid x_t)
 \end{equation}
 
 Esta soma é calculada eficientemente via programação dinâmica (Algoritmo
-\textit{Forward-Backward}).
+\textit{Forward-Backward}) \cite{graves2006ctc}.
 
 \subsection{Duas vias para a isocronia}
 \label{subsec:isocronia-ctc}
@@ -323,7 +322,7 @@ uma penalidade explícita.
 Há, contudo, uma segunda via, adotada por boa parte dos sistemas recentes de
 dublagem baseados em unidades discretas --- e pelo sistema avaliado nesta
 dissertação. Nela, a tradução de unidades permanece livre (busca em feixe, sem
-restrição de comprimento) e o alinhamento é resolvido a jusante, no estágio de
+restrição de comprimento) e o alinhamento é resolvido na etapa seguinte, no estágio de
 síntese: um \textbf{preditor de duração} estima, para cada unidade da sequência
 traduzida, quantos quadros ela deve ocupar, e essa mesma sequência expandida
 condiciona simultaneamente a geração de áudio e de vídeo. É a \textbf{via da
@@ -339,19 +338,26 @@ Capítulo~\ref{cap:revisao}.
 
 A viabilidade de desenvolver sistemas de IA para línguas com escassez de
 recursos depende da capacidade de generalização de modelos pré-treinados. O
-conceito teórico que alicerça esta abordagem é a Transferência de Aprendizado
-(\textit{Transfer Learning}): em vez de treinar uma rede a partir de pesos
-aleatórios, parte-se de um modelo previamente treinado em um domínio rico em
-dados e adapta-se esse conhecimento ao domínio alvo.
+conceito teórico que fundamenta esta abordagem é a Transferência de Aprendizado
+(\textit{Transfer Learning}) \cite{pan2010transfer}: em vez de treinar uma rede
+a partir de pesos aleatórios, parte-se de um modelo previamente treinado em um
+domínio rico em dados e adapta-se esse conhecimento ao domínio alvo --- padrão
+que, em processamento de fala, foi consolidado pelo pré-treino
+autossupervisionado seguido de ajuste fino em poucos dados rotulados
+\cite{baevski2020wav2vec2,hsu2021hubert}.
 
-A hipótese que justifica a transferência entre idiomas é a da Universalidade
-Biofísica da Produção de Fala. Embora a distribuição fonética e as regras
-gramaticais variem entre idiomas, a mecânica anatômica da produção de som é
-invariante: a correlação física entre a configuração do trato vocal ---
-visível externamente pelos movimentos labiais e mandibulares --- e a emissão
-acústica obedece às mesmas leis biológicas independentemente da língua falada.
-Essa universalidade torna as representações audiovisuais aprendidas em inglês um
-ponto de partida eficaz para o português.
+A hipótese que justifica a transferência entre idiomas é o que aqui se denomina
+Universalidade Biofísica da Produção de Fala \cite{shi2022avhubert}. Embora a
+distribuição fonética e as regras gramaticais variem entre idiomas, a mecânica
+anatômica da produção de som é invariante: a correlação física entre a
+configuração do trato vocal --- visível externamente pelos movimentos labiais e
+mandibulares --- e a emissão acústica obedece às mesmas leis biológicas
+independentemente da língua falada. Essa universalidade torna as representações
+audiovisuais aprendidas em inglês um ponto de partida eficaz para o português.
+Conforme demonstrado por \textcite{han2024xlavsr} no modelo XLAVS-R, as
+representações aprendidas via SSL em \textit{corpora} massivos encapsulam
+características estruturais da fala parcialmente agnósticas ao idioma, o que
+sustenta a viabilidade dessa adaptação.
 
 \subsection{Mecanismo de Transferência e Ajuste Fino}
 \label{subsec:ajuste-fino}
@@ -381,9 +387,9 @@ sobre esses dados:
     \qquad \theta \leftarrow \theta^*
 \end{equation}
 
-Reconhece-se que o corpus pseudo-paralelo apresenta limitações de qualidade ---
-notadamente uma sincronia labial imperfeita herdada do processo automático de
-geração ---, o que caracteriza um regime de supervisão fraca (\textit{weak
+Reconhece-se que o corpus pseudo-paralelo apresenta limitações de qualidade,
+uma sincronia labial imperfeita herdada do processo automático de
+geração, o que caracteriza um regime de supervisão fraca (\textit{weak
 supervision}). A hipótese de trabalho é que, mesmo imperfeito, esse sinal seria
 suficiente para adaptar ao português as representações de alinhamento já
 consolidadas no pré-treino. Sua verificação empírica, por meio das métricas
@@ -392,8 +398,3 @@ do Capítulo~\ref{cap:validacao-qualitativa}, constitui o núcleo experimental
 desta pesquisa --- e o resultado obtido, analisado no
 Capítulo~\ref{cap:discussao}, revelou-se mais informativo sobre as
 \textbf{condições} de validade dessa hipótese do que sobre a hipótese em si.
-
-Conforme demonstrado por \textcite{han2024xlavsr} no modelo XLAVS-R, as
-representações aprendidas via SSL em \textit{corpora} massivos encapsulam
-características estruturais da fala parcialmente agnósticas ao idioma, o que
-sustenta a viabilidade dessa adaptação.

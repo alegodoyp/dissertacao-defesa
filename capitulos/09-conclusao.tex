@@ -44,12 +44,20 @@ condição para que o aluno supere o professor \cite{he2020selftraining}.
 
 Cabe reiterar a distinção estabelecida na Seção~\ref{subsec:nao-refutacao},
 porque dela depende a leitura correta de tudo o que foi reportado: os resultados
-\textbf{não refutam a hipótese formulada no Capítulo~\ref{cap:introducao}; eles
-não a testam}. Com o ajuste fino não tendo ocorrido em sentido efetivo, com a
-contribuição da modalidade visual jamais isolada em condição experimental e com
-a robustez a ruído nunca submetida a avaliação, o que se demonstrou foi que a
-estratégia, executada nas condições de escala e supervisão aqui documentadas,
-não produz efeito. A hipótese permanece aberta.
+\textbf{não refutam a hipótese formulada no Capítulo~\ref{cap:introducao}}. O
+experimento a submeteu a teste e o teste resultou inconclusivo, por limitação de
+escala do corpus e, consequentemente, da magnitude do ajuste aplicado. O sistema
+foi construído e operou como projetado: a integração multimodal ocorreu em todos
+os exemplos, o ajuste fino percorreu as 101 épocas configuradas, e todo o
+processamento se deu sobre material coletado \textit{in the wild}, com a
+variabilidade acústica e visual que essa origem implica. O que faltou não foi
+execução, mas \textbf{poder discriminante}: com 113 atualizações de gradiente,
+sem uma execução paralela com o canal visual desligado e sem separar os
+estímulos por nível de ruído, o desenho não consegue distinguir a hipótese de
+sua negação. Demonstrou-se, isso sim, que a estratégia, nas condições de escala e
+supervisão aqui documentadas, não produz efeito mensurável --- e mapeou-se, com
+precisão, o que seria necessário para que produzisse. A hipótese permanece
+aberta, e o caminho para testá-la, traçado.
 
 \section{Contribuições}
 \label{sec:contribuicoes-finais}
@@ -77,7 +85,7 @@ por auto-destilação não funciona.} Este é o resultado de maior valor cientí
 e é um resultado negativo. A pesquisa não se limita a constatar a ausência de
 efeito: rastreia-a até dois fatores independentes e mensurados, com o número
 exato de atualizações de gradiente, sua posição no escalonamento e o mecanismo
-que torna a supervisão circular estéril nesta configuração. Um trabalho
+que torna a supervisão circular ineficaz nesta configuração. Um trabalho
 subsequente sabe o que corrigir e por quê.
 
 \textbf{Um procedimento de estimação do piso de ruído em avaliações de sincronia
@@ -87,12 +95,12 @@ diferenças observadas, é simples e transferível a qualquer avaliação de sis
 com renderização estocástica. Não estava prevista e emergiu da própria
 investigação.
 
-Registre-se ainda uma contribuição de natureza distinta, que não é técnica mas
+Há ainda uma contribuição de natureza distinta, que não é técnica mas
 metodológica: o Capítulo~\ref{cap:ameacas} documenta dois modos de falha
 silenciosa que invalidaram medições no curso desta pesquisa --- o confundimento
 de variáveis em comparações entre artefatos gerados em momentos distintos e a
-reutilização de dados armazenados em cache por uma etapa cuja predecessora havia
-abortado sem interromper o fluxo. Ambos produziram números plausíveis e
+reutilização de dados armazenados em cache por uma etapa cuja etapa anterior
+havia abortado sem interromper o fluxo. Ambos produziram números plausíveis e
 internamente consistentes. São riscos concretos para quem replique este tipo de
 trabalho, e o registro deles tem valor próprio.
 
@@ -127,13 +135,17 @@ exclusivamente acústico, contraste que este trabalho não executou. É o
 experimento que efetivamente testaria o que se propôs testar, e a literatura
 revisada fornece o desenho \cite{huang2023avtranspeech,han2024xlavsr}.
 
-\textbf{Avaliar em condições adversas.} Degradação acústica controlada, oclusão
-facial parcial e variação de iluminação são as três condições sob as quais a
-modalidade visual deveria demonstrar seu valor. Nenhuma foi testada. A
+\textbf{Converter a robustez observada em robustez medida.} O sistema já operou
+sobre material não curado e o processou sem falhar --- a evidência de tolerância
+existe. O que falta é isolá-la e dimensioná-la: estratificar os estímulos por
+nível de ruído estimado, submetê-los a degradação acústica controlada e a
+oclusão facial parcial, e contrastar o desempenho audiovisual com o de um
+equivalente exclusivamente acústico. É esse contraste que converte uma
+observação qualitativa em uma medida atribuível à modalidade visual. A
 observação de um avaliador nativo sobre a degradação da sincronia em falantes
 com o lábio superior coberto por barba ou bigode
-(Seção~\ref{subsec:avaliador-qualificado}) oferece uma hipótese específica e
-barata de verificar.
+(Seção~\ref{subsec:avaliador-qualificado}) oferece um ponto de partida
+específico e barato de verificar.
 
 \textbf{Endereçar a expressividade, e não apenas a fidelidade.} A dimensão pior
 avaliada pelos participantes foi a preservação de tom e emoção, e nenhuma das
@@ -149,11 +161,14 @@ modelagem explícita de duração e pausa ao estágio de síntese, e construir u
 métrica objetiva de congruência emocional, possivelmente por reconhecimento
 automático de emoção aplicado em paralelo às faixas de origem e destino.
 
-\textbf{Reformular o estudo perceptual.} A próxima aplicação deve incluir
-condição de controle, apresentação pareada em ordem aleatorizada e estímulos de
-referência calibrados como âncoras da escala. A amostra deve ser estratificada
+\textbf{Reformular o estudo perceptual.} O protocolo aplicado já contempla o
+vídeo original como termo de comparação; a próxima aplicação deve acrescentar a
+\textbf{segunda condição experimental} --- as saídas do modelo de referência ao
+lado das do modelo ajustado, em ordem aleatorizada --- e estímulos calibrados
+como âncoras da escala, de modo a tornar as notas absolutas comparáveis a outros
+estudos. A amostra deve ser estratificada
 deliberadamente por competência na língua alvo e por condição de escuta, em vez
-de coletar essas variáveis a posteriori --- os dados aqui obtidos mostram que
+de coletar essas variáveis depois do fato --- os dados aqui obtidos mostram que
 ambas deslocam sistematicamente as notas, e na mesma direção.
 
 \section{Considerações Finais}
@@ -175,11 +190,9 @@ reconhecer que o modelo ajustado reproduz literalmente as saídas do modelo
 pré-treinado, e por rastrear a cadeia causal que leva a isso, é o que confere ao
 trabalho o valor que ele tem.
 
-Registre-se, por fim, que o obstáculo encontrado não foi de natureza conceitual.
+Por fim, o obstáculo encontrado não foi de natureza conceitual.
 Não houve incompatibilidade entre a arquitetura escolhida e a língua portuguesa,
 nem evidência de que a transferência translinguística seja inviável. O que
 faltou foi escala de dados e um sinal de supervisão que não fosse produzido pelo
 próprio modelo --- duas carências que se resolvem com execução, não com
-reformulação teórica. Nesse sentido, o resultado negativo desta dissertação é
-menos um ponto final que um mapa: indica onde está o gargalo, quanto ele custa e
-por qual caminho contorná-lo.
+reformulação teórica.

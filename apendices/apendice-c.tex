@@ -7,7 +7,7 @@ e~\ref{cap:validacao-qualitativa}. Todas as versões e valores aqui indicados
 foram verificados no ambiente de execução real, e não estimados a partir de
 documentação.
 
-Registre-se de saída uma limitação que este apêndice não pode contornar: o
+É preciso declarar de saída uma limitação que este apêndice não contorna: o
 conjunto de dados binarizado efetivamente utilizado no treinamento residia em
 área de memória volátil e não foi preservado
 (Seção~\ref{sec:ameacas-infraestrutura}). Somada à ausência de semente fixa no
@@ -168,7 +168,7 @@ python scripts/train_full_pipeline.py \
 \end{lstlisting}
 
 Os demais argumentos assumem os valores predefinidos documentados no
-Quadro~\ref{quad:config-treino}. Convém reter que este comando executa também a
+Quadro~\ref{quad:config-treino}. Vale lembrar que este comando executa também a
 geração dos alvos por auto-destilação descrita na
 Seção~\ref{subsec:pseudo-labels}, cuja implicação metodológica é analisada na
 Seção~\ref{subsec:causa-circularidade}.
@@ -176,8 +176,8 @@ Seção~\ref{subsec:causa-circularidade}.
 \subsection{Inferência}
 
 A comparação experimental entre as duas condições altera \textbf{um único
-argumento}. Essa é a propriedade que torna a comparação controlada, e convém
-verificá-la ao replicar:
+argumento}. Essa é a propriedade que torna a comparação controlada, e vale
+conferi-la ao replicar:
 
 \begin{lstlisting}[language=bash, caption={Inferência na condição de
 referência}, label={lst:ape-inf-base}]
@@ -213,7 +213,7 @@ em estado de teste no console do provedor, o \textit{token} expira em
 aproximadamente sete dias e precisa ser regenerado manualmente, o que interrompe
 qualquer execução agendada nesse intervalo. A recomendação é migrar para conta
 de serviço, compartilhando a pasta de dados com o endereço correspondente ---
-providência que elimina a expiração periódica.
+medida que elimina a expiração periódica.
 
 \section{Reprodução das Figuras de Dados}
 \label{sec:ape-figuras}

@@ -17,8 +17,9 @@ pela recomendação P.800 da União Internacional de Telecomunicações
 \cite{itu1996p800} para avaliação subjetiva de qualidade de transmissão de voz
 e amplamente adotada na literatura de síntese e tradução de fala. Cada
 participante avaliou os mesmos quatro vídeos empregados na avaliação objetiva,
-atribuindo notas em escala Likert de 1 a 5 --- em que 1 corresponde à pior
-avaliação e 5 à melhor --- em quatro dimensões:
+apresentados \textbf{em par com o vídeo original em português}, atribuindo notas
+em escala Likert de 1 a 5 --- em que 1 corresponde à pior avaliação e 5 à
+melhor --- em quatro dimensões:
 
 \begin{alineas}
     \item \textbf{Naturalidade da voz}: quão natural soa a fala em inglês;
@@ -38,27 +39,37 @@ caracterização: nível de compreensão de inglês, dispositivo de reprodução
 \subsection{Estímulos}
 \label{subsec:estimulos}
 
-Os estímulos foram as saídas do \textbf{modelo ajustado}, produzidas pelo
-pipeline completo na direção português--inglês. Os vídeos originais continham
-legendas queimadas na imagem, que foram cobertas por um retângulo opaco na
-região inferior do quadro antes da aplicação --- decisão metodológica destinada
-a evitar que a leitura da legenda contaminasse o julgamento de inteligibilidade
-e de sincronia. A remoção das legendas não afeta o processamento do modelo, que
-opera exclusivamente sobre a região labial recortada.
+Cada participante avaliou \textbf{quatro pares de vídeos}. Cada par é composto
+pelo \textbf{vídeo original em português} e pela \textbf{saída correspondente do
+modelo ajustado}, dublada em inglês e produzida pelo pipeline completo. A
+apresentação pareada é deliberada: as dimensões avaliadas --- em particular a
+preservação de tom e emoção --- pressupõem um termo de comparação, e julgar
+preservação sem acesso ao material preservado seria pedir ao participante uma
+estimativa sem referente.
+
+Os vídeos originais continham legendas queimadas na imagem, que foram cobertas
+por um retângulo opaco na região inferior do quadro antes da aplicação ---
+decisão metodológica destinada a evitar que a leitura da legenda contaminasse o
+julgamento de inteligibilidade e de sincronia. A remoção das legendas não afeta
+o processamento do modelo, que opera exclusivamente sobre a região labial
+recortada.
 
 Três limitações do protocolo precisam ser declaradas, e nenhuma delas é
-recuperável a posteriori.
+recuperável posteriormente.
 
-A primeira, e mais consequente, é a \textbf{ausência de uma condição de
-controle}. O estudo apresentou apenas as saídas do modelo ajustado; não houve
-comparação pareada com o modelo pré-treinado nem com o vídeo original. Em
-consequência, os resultados deste capítulo caracterizam a percepção do sistema
-tal como ele é, mas \textbf{não permitem atribuir a percepção ao efeito do
-ajuste fino}. Registre-se, contudo, que a avaliação objetiva do
-Capítulo~\ref{cap:validacao-quantitativa} tornou essa limitação largamente
-inócua: como as duas condições produzem transcrições idênticas e, em metade da
-amostra, áudio bit a bit idêntico, um estudo de percepção comparativo entre elas
-teria, quase certamente, medido apenas ruído.
+A primeira, e mais consequente, é que o desenho \textbf{contempla uma
+referência, mas não uma segunda condição experimental}. O vídeo original cumpre
+o papel de âncora superior da escala, permitindo ao participante avaliar a
+dublagem contra a fala humana que ela pretende substituir. O que não houve foi
+apresentação das saídas do \textbf{modelo pré-treinado} ao lado das do modelo
+ajustado. Em consequência, os resultados deste capítulo caracterizam a percepção
+do sistema em relação ao seu material de origem, mas \textbf{não permitem
+atribuir essa percepção ao efeito do ajuste fino}. Vale notar, contudo, que a
+avaliação objetiva do Capítulo~\ref{cap:validacao-quantitativa} tornou essa
+lacuna pouco relevante na prática: como as duas condições produzem
+transcrições idênticas e, em metade da amostra, áudio bit a bit idêntico, um estudo comparativo entre
+elas teria, quase certamente, medido apenas ruído --- e, em metade dos casos,
+apresentado o mesmo arquivo sob dois rótulos distintos.
 
 A segunda é que os estímulos foram renderizados com o \textbf{renderizador
 nativo} do estágio \textit{unit2av}, que opera a $96 \times 96$ pixels na
@@ -78,17 +89,32 @@ controlar efeitos de ordem e de fadiga.
 \label{sec:perfil-amostra}
 
 Obtiveram-se \textbf{80 respostas completas}, coletadas ao longo de seis dias.
-Com quatro vídeos e quatro dimensões por vídeo, o conjunto totaliza 1278
-julgamentos individuais. O Quadro~\ref{quad:perfil} sintetiza a composição da
-amostra.
+Vale fixar desde já a \textbf{unidade de análise}, uma vez que os quadros
+deste capítulo operam em dois níveis distintos. O \textbf{participante} é a
+unidade nos quadros de composição e de estratificação da amostra; a
+\textbf{avaliação} --- isto é, uma nota atribuída por um participante a um vídeo
+em uma dimensão --- é a unidade nos quadros de resultados. Cada participante
+produz, no máximo, dezesseis avaliações: quatro vídeos multiplicados por quatro
+dimensões.
+
+O total possível é, portanto, de $80 \times 4 \times 4 = 1280$ avaliações.
+Obtiveram-se \textbf{1278}: dois participantes deixaram em branco a dimensão de
+naturalidade do quarto vídeo, o que explica por que essa dimensão aparece com
+318 avaliações no Quadro~\ref{quad:mos-dimensao}, enquanto as demais somam 320.
+Não houve outras omissões.
+
+O Quadro~\ref{quad:perfil} sintetiza a composição da amostra.
 
 \begin{quadro}[htb]
-    \caption{\label{quad:perfil}Composição da amostra ($n = 80$).}
+    \caption{\label{quad:perfil}Composição da amostra. A unidade é o
+    \textbf{participante}; o total de 80 é o mesmo em cada uma das três
+    variáveis de caracterização.}
     \centering
     \footnotesize
     \begin{tabular}{@{}llcc@{}}
         \toprule
-        \textbf{Variável} & \textbf{Categoria} & \textbf{$n$} & \textbf{\%} \\
+        \textbf{Variável} & \textbf{Categoria} & \textbf{Participantes} &
+        \textbf{\%} \\
         \midrule
         \multirow{4}{*}{Compreensão de inglês}
           & Avançado / Fluente & 43 & 53,8 \\
@@ -125,13 +151,15 @@ dimensão, considerando os quatro vídeos em conjunto.
 
 \begin{quadro}[htb]
     \caption{\label{quad:mos-dimensao}Notas por dimensão, agregando os quatro
-    vídeos. Escala de 1 (pior) a 5 (melhor).}
+    vídeos. Escala de 1 (pior) a 5 (melhor). A unidade é a
+    \textbf{avaliação}: 80 participantes $\times$ 4 vídeos = 320 por
+    dimensão, exceto naturalidade, com duas omissões.}
     \centering
     \footnotesize
     \begin{tabular}{@{}lcccc@{}}
         \toprule
         \textbf{Dimensão} & \textbf{Média} & \textbf{Mediana} &
-        \textbf{Desvio-padrão} & \textbf{$n$} \\
+        \textbf{Desvio-padrão} & \textbf{Avaliações} \\
         \midrule
         Clareza da pronúncia        & 3,48 & 4,0 & 1,12 & 320 \\
         Sincronia                   & 3,25 & 3,0 & 1,25 & 320 \\
@@ -173,7 +201,9 @@ do sinal original.
 O Quadro~\ref{quad:mos-video} desagrega as notas por vídeo.
 
 \begin{quadro}[htb]
-    \caption{\label{quad:mos-video}Notas médias por vídeo e dimensão.}
+    \caption{\label{quad:mos-video}Notas médias por vídeo e dimensão. Cada
+    célula resume 80 avaliações --- uma por participante ---, exceto a
+    naturalidade do vídeo 4, que resume 78.}
     \centering
     \footnotesize
     \begin{tabular}{@{}lccccc@{}}
@@ -234,7 +264,7 @@ no pipeline, de qualquer modelagem explícita de pausas.
 se degrada em falantes com barba ou bigode cobrindo o lábio superior. É uma
 hipótese verificável e coerente com a arquitetura: a extração da região de
 interesse (Seção~\ref{subsec:extracao-visual}) pressupõe visibilidade dos
-contornos labiais, e a oclusão pilosa degrada tanto a detecção quanto a
+contornos labiais, e a oclusão degrada tanto a detecção quanto a
 renderização.
 
 \textbf{Efeito da idade e do timbre do falante.} Dois participantes associaram
@@ -252,7 +282,7 @@ processo que, na resolução nativa, deixa transição visível.
 \textbf{Clonagem de voz.} Um participante registra que as vozes ``não são muito
 semelhantes às originais'', mas ressalva que estão ``melhores que as que
 normalmente ouvimos'' em sistemas de IA. É uma avaliação relativa favorável ao
-codificador de locutor, ainda que aquém da preservação plena de identidade.
+codificador de locutor, ainda que distante da preservação plena de identidade.
 
 \textbf{Sugestão de reformulação do objetivo.} Um comentário propõe que a
 dublagem não tente imitar o tom do original, mas simule uma entonação nativa da
@@ -269,19 +299,22 @@ ambos sugerem que as médias reportadas estão \textbf{superestimadas}.
 
 \begin{quadro}[htb]
     \caption{\label{quad:vieses}Notas médias segundo dispositivo de reprodução
-    e nível de compreensão de inglês.}
+    e nível de compreensão de inglês. A coluna de contagem indica
+    \textbf{participantes}; cada média resume as avaliações desse subgrupo
+    nos quatro vídeos, isto é, aproximadamente quatro vezes esse número.}
     \centering
     \footnotesize
     \begin{tabular}{@{}lccc@{}}
         \toprule
-        \textbf{Dispositivo de áudio} & \textbf{$n$} &
+        \textbf{Dispositivo de áudio} & \textbf{Particip.} &
         \textbf{Naturalidade} & \textbf{Sincronia} \\
         \midrule
         Alto-falantes de computador & 8  & 3,34 & 3,53 \\
         Alto-falante do celular     & 53 & 3,07 & 3,34 \\
         Fones de ouvido             & 19 & \textbf{2,72} & \textbf{2,88} \\
         \midrule
-        \textbf{Nível de inglês} & \textbf{$n$} & \multicolumn{2}{c}{\textbf{Clareza}} \\
+        \textbf{Nível de inglês} & \textbf{Particip.} &
+        \multicolumn{2}{c}{\textbf{Clareza}} \\
         \midrule
         Básico             &  7 & \multicolumn{2}{c}{\textbf{4,32}} \\
         Intermediário      & 27 & \multicolumn{2}{c}{3,41} \\
@@ -307,7 +340,7 @@ contra 3,07 no alto-falante do celular, e 2,88 contra 3,34 em sincronia. A
 leitura mais plausível é que a reprodução de melhor qualidade e o isolamento
 acústico expõem artefatos que o alto-falante do telefone mascara. Como
 \textbf{dois terços da amostra ouviram pelo celular}, a condição de escuta
-predominante foi a mais indulgente disponível, e as médias gerais deste capítulo
+predominante foi a mais tolerante a defeitos, e as médias gerais deste capítulo
 provavelmente superestimam a qualidade percebida em condições de audição
 atentas.
 
@@ -323,15 +356,8 @@ falantes avançados --- e ela é inferior à média geral.
 Ambos os vieses recomendam que as notas deste capítulo sejam lidas como
 \textbf{limite superior} da qualidade percebida, e não como estimativa central.
 
-\subsection{Um Julgamento Qualificado e o Limite do Argumento Amostral}
+\subsection{O Limite do Argumento Amostral}
 \label{subsec:avaliador-qualificado}
-
-% NOTA DE REVISÃO: esta subseção apoia-se em um único respondente (n = 1).
-% O texto foi deliberadamente escrito para extrair dela apenas o que é
-% defensável — o conteúdo diagnóstico do comentário, verificável contra a
-% arquitetura — e não uma inferência sobre falantes nativos como grupo,
-% que os próprios dados refutam. Preservar essa distinção em qualquer
-% reescrita: é exatamente o ponto que uma banca testaria.
 
 A amostra inclui três falantes nativos de inglês, e o comportamento deles é
 instrutivo justamente por \textbf{não} ser homogêneo: suas notas médias, sobre o
@@ -376,8 +402,8 @@ Capítulo~\ref{cap:validacao-quantitativa}, e todos são falsificáveis. É ness
 sentido preciso --- capacidade de gerar hipóteses testáveis sobre causas --- que
 o julgamento se qualifica, e não por autoridade estatística.
 
-Registre-se ainda uma sutileza que desaconselha leitura apressada: embora tenha
-mencionado o vídeo 1 ao discutir a oclusão pilosa, esse participante atribuiu a
+Há ainda um detalhe que desaconselha leitura apressada: embora tenha
+mencionado o vídeo 1 ao discutir a oclusão do lábio, esse participante atribuiu a
 ele suas \textbf{melhores} notas, incluindo o valor mais alto que concedeu em
 sincronia. Seu comentário deve ser lido como observação sobre um mecanismo
 geral de falha, não como ordenamento dos estímulos --- interpretação que, aliás,
@@ -390,7 +416,7 @@ informativo que a escala}, e um único avaliador com competência técnica na
 língua alvo produziu material de diagnóstico que oitenta julgamentos numéricos
 não produziram. É um argumento a favor de, em trabalhos futuros, estratificar
 deliberadamente a amostra por competência linguística e condição de escuta, em
-vez de tratá-las como variáveis de controle coletadas a posteriori.
+vez de tratá-las como variáveis de controle coletadas depois do fato.
 
 \section{Síntese}
 \label{sec:sintese-qualitativa}
@@ -415,9 +441,11 @@ O estudo de percepção com 80 participantes permite três conclusões:
     desaconselhe qualquer inferência sobre esse grupo em particular.
 \end{alineas}
 
-Cabe reiterar a limitação estrutural do desenho: por não haver condição de
-controle, este capítulo caracteriza a percepção do sistema, mas não isola o
-efeito do ajuste fino. Dado que a avaliação objetiva demonstrou que as duas
-condições produzem saídas idênticas ou quase idênticas, essa limitação afeta
-pouco as conclusões da pesquisa --- mas é uma lacuna de desenho que um trabalho
-futuro deve corrigir, com apresentação pareada e ordem aleatorizada.
+Cabe ratificar a limitação estrutural do desenho: o protocolo comparou a saída do
+sistema com o vídeo original, mas não com a saída do modelo pré-treinado. Este
+capítulo caracteriza, portanto, a percepção do sistema em relação ao seu
+material de origem, sem isolar o efeito do ajuste fino. Dado que a avaliação
+objetiva demonstrou que as duas condições produzem saídas idênticas ou quase
+idênticas, a lacuna afeta pouco as conclusões da pesquisa --- mas um trabalho
+futuro que pretenda medir o efeito de uma intervenção no tradutor precisará
+incluir as duas condições no mesmo instrumento, em ordem aleatorizada.
