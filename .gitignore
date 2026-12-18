@@ -18,3 +18,6 @@
 *.synctex.gz
 *.toc
 dissertacao.pdf
+
+# Private working notes and raw survey data (kept locally, not published)
+notas/
